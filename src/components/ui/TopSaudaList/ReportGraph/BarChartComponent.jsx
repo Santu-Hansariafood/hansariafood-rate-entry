@@ -281,9 +281,9 @@ const BarChartComponent = ({ data }) => {
   const avgTonsPerLocation = validData.length > 0 ? totalTons / validData.length : 0;
   const topLocation = validData.length > 0
     ? validData.reduce(
-        (max, item) => ((item.tons || 0) > (max.tons || 0) ? item : max),
-        validData[0]
-      )
+      (max, item) => ((item.tons || 0) > (max.tons || 0) ? item : max),
+      validData[0]
+    )
     : null;
 
   return (

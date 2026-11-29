@@ -46,159 +46,159 @@ const ReportGraph = ({ saudaDetails, selectedSeller }) => {
         return { pieData: [], barData: [], lineData: [], allCommodities: [] };
       }
 
-    const allCommodities = new Set();
-    const allLocations = new Set();
-    const commodityStats = {};
-    const locationStats = {};
-    const dailyStats = {};
-    const isWithinPeriod = (dateStr) => {
-      try {
-        if (selectedPeriod === "all") return true;
-        if (!dateStr || typeof dateStr !== "string") return false;
+      const allCommodities = new Set();
+      const allLocations = new Set();
+      const commodityStats = {};
+      const locationStats = {};
+      const dailyStats = {};
+      const isWithinPeriod = (dateStr) => {
+        try {
+          if (selectedPeriod === "all") return true;
+          if (!dateStr || typeof dateStr !== "string") return false;
 
-        const now = new Date();
-        const filterDate = new Date();
+          const now = new Date();
+          const filterDate = new Date();
 
-        switch (selectedPeriod) {
-          case "7d":
-            filterDate.setDate(now.getDate() - 7);
-            break;
-          case "30d":
-            filterDate.setDate(now.getDate() - 30);
-            break;
-          case "90d":
-            filterDate.setDate(now.getDate() - 90);
-            break;
-          default:
-            return true;
+          switch (selectedPeriod) {
+            case "7d":
+              filterDate.setDate(now.getDate() - 7);
+              break;
+            case "30d":
+              filterDate.setDate(now.getDate() - 30);
+              break;
+            case "90d":
+              filterDate.setDate(now.getDate() - 90);
+              break;
+            default:
+              return true;
+          }
+
+          const dateParts = dateStr.split("-");
+          if (dateParts.length !== 3) return false;
+          const [dd, mm, yyyy] = dateParts;
+          const entryDate = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
+          if (isNaN(entryDate.getTime())) return false;
+          return entryDate >= filterDate;
+        } catch (err) {
+          console.error("Error in isWithinPeriod:", err);
+          return false;
         }
+      };
 
-        const dateParts = dateStr.split("-");
-        if (dateParts.length !== 3) return false;
-        const [dd, mm, yyyy] = dateParts;
-        const entryDate = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
-        if (isNaN(entryDate.getTime())) return false;
-        return entryDate >= filterDate;
-      } catch (err) {
-        console.error("Error in isWithinPeriod:", err);
-        return false;
-      }
-    };
+      const matchesCommodityFilter = (commodityName) => {
+        if (selectedCommodity === "all") return true;
+        return commodityName === selectedCommodity;
+      };
 
-    const matchesCommodityFilter = (commodityName) => {
-      if (selectedCommodity === "all") return true;
-      return commodityName === selectedCommodity;
-    };
+      try {
+        saudaDetails.forEach((company) => {
+          if (!company || !company.days || !Array.isArray(company.days)) return;
 
-    try {
-      saudaDetails.forEach((company) => {
-        if (!company || !company.days || !Array.isArray(company.days)) return;
-
-        company.days.forEach((day) => {
-          if (!day || !day.date) return;
-          const date = day.date;
-          if (isWithinPeriod(date)) {
-            if (!dailyStats[date]) {
-              dailyStats[date] = { totalTons: 0, totalValue: 0, count: 0 };
-            }
-
-            if (!day.units || !Array.isArray(day.units)) return;
-            day.units.forEach((unit) => {
-              if (!unit || !unit.unit) return;
-              const location = unit.unit || "Unknown";
-              allLocations.add(location);
-
-              if (!locationStats[location]) {
-                locationStats[location] = { totalTons: 0, totalValue: 0 };
+          company.days.forEach((day) => {
+            if (!day || !day.date) return;
+            const date = day.date;
+            if (isWithinPeriod(date)) {
+              if (!dailyStats[date]) {
+                dailyStats[date] = { totalTons: 0, totalValue: 0, count: 0 };
               }
 
-              if (!unit.commodities || !Array.isArray(unit.commodities)) return;
-              unit.commodities.forEach((commodity) => {
-                if (!commodity || !commodity.commodity) return;
-                const commodityName = commodity.commodity;
-                if (matchesCommodityFilter(commodityName)) {
-                  allCommodities.add(commodityName);
+              if (!day.units || !Array.isArray(day.units)) return;
+              day.units.forEach((unit) => {
+                if (!unit || !unit.unit) return;
+                const location = unit.unit || "Unknown";
+                allLocations.add(location);
 
-                  if (!commodityStats[commodityName]) {
-                    commodityStats[commodityName] = {
-                      totalTons: 0,
-                      totalValue: 0,
-                    };
-                  }
-
-                  const tons = Number(commodity.totalTons) || 0;
-                  const value = (commodity.saudas || []).reduce(
-                    (sum, sauda) => {
-                      const saudaTons = Number(sauda.tons) || 0;
-                      const saudaRate = Number(sauda.finalRate) || 0;
-                      return sum + saudaTons * saudaRate;
-                    },
-                    0
-                  );
-
-                  if (!isNaN(tons) && !isNaN(value)) {
-                    commodityStats[commodityName].totalTons += tons;
-                    commodityStats[commodityName].totalValue += value;
-                    locationStats[location].totalTons += tons;
-                    locationStats[location].totalValue += value;
-                    dailyStats[date].totalTons += tons;
-                    dailyStats[date].totalValue += value;
-                    dailyStats[date].count += (commodity.saudas || []).length;
-                  }
+                if (!locationStats[location]) {
+                  locationStats[location] = { totalTons: 0, totalValue: 0 };
                 }
+
+                if (!unit.commodities || !Array.isArray(unit.commodities)) return;
+                unit.commodities.forEach((commodity) => {
+                  if (!commodity || !commodity.commodity) return;
+                  const commodityName = commodity.commodity;
+                  if (matchesCommodityFilter(commodityName)) {
+                    allCommodities.add(commodityName);
+
+                    if (!commodityStats[commodityName]) {
+                      commodityStats[commodityName] = {
+                        totalTons: 0,
+                        totalValue: 0,
+                      };
+                    }
+
+                    const tons = Number(commodity.totalTons) || 0;
+                    const value = (commodity.saudas || []).reduce(
+                      (sum, sauda) => {
+                        const saudaTons = Number(sauda.tons) || 0;
+                        const saudaRate = Number(sauda.finalRate) || 0;
+                        return sum + saudaTons * saudaRate;
+                      },
+                      0
+                    );
+
+                    if (!isNaN(tons) && !isNaN(value)) {
+                      commodityStats[commodityName].totalTons += tons;
+                      commodityStats[commodityName].totalValue += value;
+                      locationStats[location].totalTons += tons;
+                      locationStats[location].totalValue += value;
+                      dailyStats[date].totalTons += tons;
+                      dailyStats[date].totalValue += value;
+                      dailyStats[date].count += (commodity.saudas || []).length;
+                    }
+                  }
+                });
               });
-            });
-          }
+            }
+          });
         });
+      } catch (err) {
+        console.error("Error processing sauda details:", err);
+        setError(`Error processing data: ${err.message}`);
+        return { pieData: [], barData: [], lineData: [], allCommodities: [] };
+      }
+
+      const pieData = Object.entries(commodityStats).map(([name, stats]) => ({
+        name,
+        value: stats.totalTons,
+        percentage: 0,
+      }));
+      const totalTons = pieData.reduce((sum, item) => sum + item.value, 0);
+      pieData.forEach((item) => {
+        item.percentage =
+          totalTons > 0 ? ((item.value / totalTons) * 100).toFixed(1) : 0;
       });
-    } catch (err) {
-      console.error("Error processing sauda details:", err);
-      setError(`Error processing data: ${err.message}`);
-      return { pieData: [], barData: [], lineData: [], allCommodities: [] };
-    }
 
-    const pieData = Object.entries(commodityStats).map(([name, stats]) => ({
-      name,
-      value: stats.totalTons,
-      percentage: 0,
-    }));
-    const totalTons = pieData.reduce((sum, item) => sum + item.value, 0);
-    pieData.forEach((item) => {
-      item.percentage =
-        totalTons > 0 ? ((item.value / totalTons) * 100).toFixed(1) : 0;
-    });
-
-    const barData = Object.entries(locationStats).map(([location, stats]) => ({
-      location,
-      tons: stats.totalTons,
-      value: stats.totalValue,
-    }));
-
-    const lineData = Object.entries(dailyStats)
-      .sort(([a], [b]) => {
-        const [da, ma, ya] = a.split("-");
-        const [db, mb, yb] = b.split("-");
-        return (
-          new Date(Number(ya), Number(ma) - 1, Number(da)) -
-          new Date(Number(yb), Number(mb) - 1, Number(db))
-        );
-      })
-      .map(([date, stats]) => ({
-        date,
+      const barData = Object.entries(locationStats).map(([location, stats]) => ({
+        location,
         tons: stats.totalTons,
         value: stats.totalValue,
-        count: stats.count,
       }));
 
-    const result = {
-      pieData,
-      barData,
-      lineData,
-      allCommodities: Array.from(allCommodities),
-    };
+      const lineData = Object.entries(dailyStats)
+        .sort(([a], [b]) => {
+          const [da, ma, ya] = a.split("-");
+          const [db, mb, yb] = b.split("-");
+          return (
+            new Date(Number(ya), Number(ma) - 1, Number(da)) -
+            new Date(Number(yb), Number(mb) - 1, Number(db))
+          );
+        })
+        .map(([date, stats]) => ({
+          date,
+          tons: stats.totalTons,
+          value: stats.totalValue,
+          count: stats.count,
+        }));
 
-    setIsProcessing(false);
-    return result;
+      const result = {
+        pieData,
+        barData,
+        lineData,
+        allCommodities: Array.from(allCommodities),
+      };
+
+      setIsProcessing(false);
+      return result;
     } catch (err) {
       console.error("Error in processedData:", err);
       setError(`Error processing data: ${err.message || "Unknown error"}`);
@@ -245,8 +245,7 @@ const ReportGraph = ({ saudaDetails, selectedSeller }) => {
       );
       doc.text(`Generated: ${new Date().toLocaleDateString()}`, 30, 67);
       doc.text(
-        `Commodity Filter: ${
-          selectedCommodity === "all" ? "All Commodities" : selectedCommodity
+        `Commodity Filter: ${selectedCommodity === "all" ? "All Commodities" : selectedCommodity
         }`,
         30,
         74
@@ -545,8 +544,7 @@ const ReportGraph = ({ saudaDetails, selectedSeller }) => {
         align: "center",
       });
       doc.save(
-        `${selectedSeller}_Sauda_Report_${
-          new Date().toISOString().split("T")[0]
+        `${selectedSeller}_Sauda_Report_${new Date().toISOString().split("T")[0]
         }.pdf`
       );
     } catch (error) {
@@ -703,11 +701,10 @@ const ReportGraph = ({ saudaDetails, selectedSeller }) => {
           {hasPieData && (
             <button
               onClick={() => setActiveTab("pie")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
-                activeTab === "pie"
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${activeTab === "pie"
                   ? "bg-blue-600 text-white shadow-lg scale-105"
                   : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-              }`}
+                }`}
             >
               <PieChart size={18} />
               Commodity Distribution
@@ -717,11 +714,10 @@ const ReportGraph = ({ saudaDetails, selectedSeller }) => {
           {hasBarData && (
             <button
               onClick={() => setActiveTab("bar")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
-                activeTab === "bar"
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${activeTab === "bar"
                   ? "bg-blue-600 text-white shadow-lg scale-105"
                   : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-              }`}
+                }`}
             >
               <BarChart3 size={18} />
               Location Performance
@@ -731,11 +727,10 @@ const ReportGraph = ({ saudaDetails, selectedSeller }) => {
           {hasLineData && (
             <button
               onClick={() => setActiveTab("line")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
-                activeTab === "line"
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${activeTab === "line"
                   ? "bg-blue-600 text-white shadow-lg scale-105"
                   : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-              }`}
+                }`}
             >
               <TrendingUp size={18} />
               Daily Trends

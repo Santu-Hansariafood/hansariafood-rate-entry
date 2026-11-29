@@ -136,7 +136,7 @@ export default function SoyaCompanyPopup({ isOpen, onClose, data, onRateUpdate }
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4 sm:p-6">
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         className="bg-white dark:bg-gray-900 w-full max-w-5xl max-h-[95vh] rounded-2xl overflow-hidden flex flex-col shadow-2xl border border-gray-200 dark:border-gray-700"
@@ -146,7 +146,7 @@ export default function SoyaCompanyPopup({ isOpen, onClose, data, onRateUpdate }
             <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">{data.name}</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">Date: {todayDate}</p>
           </div>
-          <button 
+          <button
             onClick={onClose}
             className="p-2 rounded-full hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-500 dark:text-gray-400 hover:text-red-500 transition-all"
           >
@@ -198,10 +198,9 @@ export default function SoyaCompanyPopup({ isOpen, onClose, data, onRateUpdate }
                                 onClick={() => handleSave(loc, index)}
                                 disabled={loadingSave}
                                 className={`text-xs px-3 py-1 text-white rounded transition-colors
-                                  ${
-                                    loadingSave
-                                      ? "bg-gray-400 cursor-not-allowed"
-                                      : "bg-emerald-600 hover:bg-emerald-700"
+                                  ${loadingSave
+                                    ? "bg-gray-400 cursor-not-allowed"
+                                    : "bg-emerald-600 hover:bg-emerald-700"
                                   }`}
                               >
                                 {loadingSave ? "Saving..." : "Save"}
@@ -231,7 +230,7 @@ export default function SoyaCompanyPopup({ isOpen, onClose, data, onRateUpdate }
                               value={
                                 item.tempRates.length
                                   ? item.tempRates[item.tempRates.length - 1]
-                                      .rate
+                                    .rate
                                   : item.finalRate || 0
                               }
                               readOnly
@@ -260,8 +259,8 @@ export default function SoyaCompanyPopup({ isOpen, onClose, data, onRateUpdate }
                                         diff > 0
                                           ? "text-green-600"
                                           : diff < 0
-                                          ? "text-red-600"
-                                          : "text-gray-500 dark:text-gray-400"
+                                            ? "text-red-600"
+                                            : "text-gray-500 dark:text-gray-400"
                                       }
                                     >
                                       {diff > 0 ? `+${diff}` : diff}

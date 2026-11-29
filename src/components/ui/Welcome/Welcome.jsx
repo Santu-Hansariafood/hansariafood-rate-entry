@@ -8,7 +8,6 @@ import {
   Building2,
   FileText,
   KeyRound,
-  ListTodo,
   Package,
   ShieldCheck,
   TrendingUp,
@@ -229,9 +228,6 @@ export default function Welcome() {
                   <RateTakenSection />
                 </section>
               </div>
-              <div className="lg:col-span-1">
-                <TeamTasksPreview mobile={effectiveMobile} />
-              </div>
             </div>
 
             <AdminSections />
@@ -319,9 +315,6 @@ export default function Welcome() {
               })}
             </div>
           )}
-        </div>
-        <div className="mt-12">
-          <TeamTasksPreview mobile={effectiveMobile} />
         </div>
       </motion.div>
     </div>
@@ -527,119 +520,4 @@ const AdminSections = () => (
     </section>
   </div>
 );
-
-const TeamTasksPreview = ({ mobile }) => {
-  const { data: session } = useSession();
-  const [tasks, setTasks] = useState([]);
-  const [usersByMobile, setUsersByMobile] = useState({});
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const myMobile = mobile || session?.user?.mobile || "";
-
-  const fetchTasks = useCallback(async () => {
-    if (!myMobile) return;
-    try {
-      setIsRefreshing(true);
-      const [tasksRes, usersRes] = await Promise.all([
-        axiosInstance.get(`/tasks?mobile=${encodeURIComponent(myMobile)}`),
-        axiosInstance.get("/auth/register?minimal=true"),
-      ]);
-
-      const taskList = tasksRes?.data;
-      setTasks(Array.isArray(taskList) ? taskList : []);
-
-      const usersPayload = usersRes?.data;
-      const users = Array.isArray(usersPayload?.users)
-        ? usersPayload.users
-        : Array.isArray(usersPayload)
-        ? usersPayload
-        : [];
-      const map = {};
-      for (const u of users) {
-        if (u?.mobile == null) continue;
-        const key = String(u.mobile);
-        if (!map[key] && typeof u.name === "string") map[key] = u.name;
-      }
-      setUsersByMobile(map);
-    } catch (error) {
-      console.error("Failed to fetch tasks", error);
-      setTasks([]);
-      setUsersByMobile({});
-    } finally {
-      setIsRefreshing(false);
-    }
-  }, [myMobile]);
-
-  useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
-
-  const pendingAssignedToMe = useMemo(() => {
-    if (!myMobile) return [];
-    return tasks
-      .filter((t) =>
-        t?.receivers?.some((r) => String(r.mobile) === String(myMobile))
-      )
-      .filter((t) => t.status === "pending")
-      .slice(0, 6);
-  }, [tasks, myMobile]);
-
-  return (
-    <div className="h-full rounded-3xl border border-white/60 bg-white/70 p-6 shadow-xl shadow-slate-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-gray-900/60 dark:shadow-black/30">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25">
-            <ListTodo size={17} />
-          </span>
-          <div>
-            <h2 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
-              Team Tasks
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Pending, assigned to you
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={fetchTasks}
-          className="shrink-0 rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
-          disabled={isRefreshing || !myMobile}
-        >
-          {isRefreshing ? "Refreshing..." : "Refresh"}
-        </button>
-      </div>
-
-      {pendingAssignedToMe.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-3">
-          No pending tasks assigned to you.
-        </p>
-      ) : (
-        <div className="mt-4 space-y-3">
-          {pendingAssignedToMe.map((t) => (
-            <div
-              key={t._id}
-              className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-950/40 p-4"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
-                  From: {usersByMobile[String(t.sender)] || t.senderName || t.sender}
-                </p>
-                <span className="text-[10px] text-gray-400">
-                  {t.createdAt ? new Date(t.createdAt).toLocaleString() : ""}
-                </span>
-              </div>
-              <p className="text-sm text-gray-900 dark:text-gray-100 mt-2">
-                {t.content}
-              </p>
-            </div>
-          ))}
-          <p className="text-[11px] text-gray-400">
-            Use the Team Tasks button (bottom-right) to assign and close tasks.
-          </p>
-        </div>
-      )}
-    </div>
-  );
-};
 

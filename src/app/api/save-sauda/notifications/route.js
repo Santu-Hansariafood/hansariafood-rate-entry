@@ -4,6 +4,13 @@ import SaudaEntry from "@/models/SaudaEntry";
 import { verifyApiKey } from "@/middleware/apiKeyMiddleware/apiKeyMiddleware";
 import { rateLimitGuard } from "@/lib/apiUtils";
 
+function getTodayString() {
+  const today = new Date();
+  return `${String(today.getDate()).padStart(2, "0")}-${String(
+    today.getMonth() + 1,
+  ).padStart(2, "0")}-${today.getFullYear()}`;
+}
+
 export async function GET(req) {
   const limited = rateLimitGuard(req, "read");
   if (limited) return limited;
@@ -15,7 +22,7 @@ export async function GET(req) {
   try {
     await connectDB();
 
-    const entries = await SaudaEntry.find()
+    const entries = await SaudaEntry.find({ date: getTodayString() })
       .select("company date time saudaEntries buyer seller")
       .sort({ createdAt: -1 })
       .lean();

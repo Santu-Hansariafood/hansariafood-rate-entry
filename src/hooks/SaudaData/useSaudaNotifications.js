@@ -14,31 +14,29 @@ export default function useSaudaNotifications() {
   const rateCacheRef = useRef({ data: [], lastFetched: 0 });
   const socket = useSocket();
 
-  const sortNotifications = useCallback((items) => {
-    const getDateValue = (value) => {
-      const [day, month, year] = String(value || "").split("-").map(Number);
-      if (day && month && year) {
-        return new Date(year, month - 1, day).getTime();
-      }
-      return new Date(value).getTime() || 0;
-    };
+  const getTodayString = useCallback(() => {
+    const today = new Date();
+    return `${String(today.getDate()).padStart(2, "0")}-${String(
+      today.getMonth() + 1,
+    ).padStart(2, "0")}-${today.getFullYear()}`;
+  }, []);
 
+  const sortNotifications = useCallback((items) => {
     const getSerialNumber = (value) =>
       Number.parseInt(String(value || "").split("-").pop(), 10) || 0;
 
     return items
-      .filter((item) => Number(item.tons) > 0)
+      .filter(
+        (item) => item.date === getTodayString() && Number(item.tons) > 0,
+      )
       .sort((a, b) => {
-        const dateDifference = getDateValue(b.date) - getDateValue(a.date);
-        if (dateDifference) return dateDifference;
-
         const serialDifference =
           getSerialNumber(b.saudaNo) - getSerialNumber(a.saudaNo);
         if (serialDifference) return serialDifference;
 
         return String(b.time || "").localeCompare(String(a.time || ""));
       });
-  }, []);
+  }, [getTodayString]);
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -50,6 +48,9 @@ export default function useSaudaNotifications() {
 
       if (limited.length === 0) {
         setNotifications([]);
+        try {
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify([]));
+        } catch {}
         setLoading(false);
         return;
       }

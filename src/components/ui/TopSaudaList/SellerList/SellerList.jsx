@@ -26,7 +26,7 @@ const SellerList = ({
     const d = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
     const diffDays = Math.floor(
       (new Date().setHours(0, 0, 0, 0) - d.setHours(0, 0, 0, 0)) /
-        (1000 * 60 * 60 * 24)
+      (1000 * 60 * 60 * 24)
     );
 
     if (diffDays <= 7) return "active";
@@ -46,10 +46,10 @@ const SellerList = ({
     const latest = seller.latestDate || null;
     const totalTons = seller.totalTons || 0;
     const saudaCount = seller.saudaCount || 0;
-    
+
     const status = getSellerStatus(latest);
     const item = { name, latest, status, totalTons, saudaCount };
-    
+
     if (status === "active") primeSellers.push(item);
     else if (status === "inactive") attentionSellers.push(item);
     else otherSellers.push(item);
@@ -64,47 +64,44 @@ const SellerList = ({
       onClick={() => onSellerClick(item.name)}
       className={`w-full flex items-center justify-between gap-3 text-left px-5 py-4 rounded-xl 
         shadow-md transition-all duration-300 
-        ${
-          selectedSeller === item.name
-            ? "bg-gradient-to-r from-green-500 to-yellow-400 text-white scale-[1.02]"
-            : item.status === "active"
+        ${selectedSeller === item.name
+          ? "bg-gradient-to-r from-green-500 to-yellow-400 text-white scale-[1.02]"
+          : item.status === "active"
             ? "bg-white dark:bg-gray-800 hover:bg-green-50 dark:hover:bg-green-800/40 border-2 border-yellow-300 dark:border-yellow-500"
             : "bg-white dark:bg-gray-800 hover:bg-green-50 dark:hover:bg-green-800/40 border border-green-200 dark:border-green-600"
         }`}
     >
       <div className="flex flex-col gap-1 overflow-hidden">
         <span className="flex items-center gap-1.5">
-            {item.status === "active" && (
+          {item.status === "active" && (
             <Star
-                size={14}
-                className="text-yellow-500 drop-shadow animate-bounce mt-[1px]"
+              size={14}
+              className="text-yellow-500 drop-shadow animate-bounce mt-[1px]"
             />
-            )}
-            <span
-            className={`font-semibold text-base truncate ${
-                selectedSeller === item.name
+          )}
+          <span
+            className={`font-semibold text-base truncate ${selectedSeller === item.name
                 ? "text-white"
                 : "text-gray-900 dark:text-gray-100"
-            }`}
-            >
+              }`}
+          >
             {item.name}
-            </span>
+          </span>
         </span>
-        
+
         {/* Detail Stats */}
-        <div className={`text-xs flex items-center gap-2 ${
-             selectedSeller === item.name ? "text-green-50" : "text-gray-500 dark:text-gray-400"
-        }`}>
-            {item.totalTons > 0 && (
-                <span className="font-medium">{item.totalTons.toLocaleString()} Tons</span>
-            )}
-            {item.totalTons > 0 && item.saudaCount > 0 && <span>•</span>}
-            {item.saudaCount > 0 && (
-                <span>{item.saudaCount} Orders</span>
-            )}
-            {(!item.totalTons && !item.saudaCount && item.latest) && (
-                <span>Last: {item.latest}</span>
-            )}
+        <div className={`text-xs flex items-center gap-2 ${selectedSeller === item.name ? "text-green-50" : "text-gray-500 dark:text-gray-400"
+          }`}>
+          {item.totalTons > 0 && (
+            <span className="font-medium">{item.totalTons.toLocaleString()} Tons</span>
+          )}
+          {item.totalTons > 0 && item.saudaCount > 0 && <span>•</span>}
+          {item.saudaCount > 0 && (
+            <span>{item.saudaCount} Orders</span>
+          )}
+          {(!item.totalTons && !item.saudaCount && item.latest) && (
+            <span>Last: {item.latest}</span>
+          )}
         </div>
       </div>
 

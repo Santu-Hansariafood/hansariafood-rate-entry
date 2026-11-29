@@ -337,9 +337,9 @@ const LineChartComponent = ({ data }) => {
   const avgSaudasPerDay = validData.length > 0 ? totalSaudas / validData.length : 0;
   const peakDay = validData.length > 0
     ? validData.reduce(
-        (max, item) => ((item.tons || 0) > (max.tons || 0) ? item : max),
-        validData[0]
-      )
+      (max, item) => ((item.tons || 0) > (max.tons || 0) ? item : max),
+      validData[0]
+    )
     : null;
 
   return (
@@ -440,18 +440,16 @@ const LineChartComponent = ({ data }) => {
                       <div className="flex items-center">
                         <div className="w-16 bg-gray-200 dark:bg-gray-700 rounded-full h-2 mr-2">
                           <div
-                            className={`h-2 rounded-full transition-all duration-500 ease-out ${
-                              isAboveAverage ? "bg-green-500" : "bg-red-500"
-                            }`}
+                            className={`h-2 rounded-full transition-all duration-500 ease-out ${isAboveAverage ? "bg-green-500" : "bg-red-500"
+                              }`}
                             style={{ width: `${Math.min(performance, 200)}%` }}
                           />
                         </div>
                         <span
-                          className={`text-sm font-medium ${
-                            isAboveAverage
+                          className={`text-sm font-medium ${isAboveAverage
                               ? "text-green-600 dark:text-green-400"
                               : "text-red-600 dark:text-red-400"
-                          }`}
+                            }`}
                         >
                           {performance}%
                         </span>

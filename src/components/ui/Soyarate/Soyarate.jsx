@@ -25,7 +25,7 @@ const SoyaNotificationsPanel = dynamic(() =>
 export default function Soyarate() {
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(false);
-  
+
   const { notifications, refreshNotifications } = useRateNotifications("Soya");
 
   const [popupOpen, setPopupOpen] = useState(false);
@@ -88,22 +88,20 @@ export default function Soyarate() {
         <div className="mb-6 flex gap-3 flex-wrap">
           <button
             onClick={() => setShowRateList(true)}
-            className={`px-5 py-2 rounded-xl font-medium transition ${
-              showRateList
+            className={`px-5 py-2 rounded-xl font-medium transition ${showRateList
                 ? "bg-green-600 text-white shadow-md shadow-green-500/30"
                 : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600"
-            }`}
+              }`}
           >
             Rate Companies
           </button>
 
           <button
             onClick={() => setShowRateList(false)}
-            className={`px-5 py-2 rounded-xl font-medium transition ${
-              !showRateList
+            className={`px-5 py-2 rounded-xl font-medium transition ${!showRateList
                 ? "bg-green-600 text-white shadow-md shadow-green-500/30"
                 : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600"
-            }`}
+              }`}
           >
             Manage Visibility
           </button>
@@ -153,7 +151,7 @@ export default function Soyarate() {
                 </p>
               )}
             </div>
-            
+
             <div className="w-full lg:w-1/4 h-[80vh] sticky top-4">
               <SoyaNotificationsPanel notifications={notifications} />
             </div>

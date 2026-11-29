@@ -7,7 +7,6 @@ import Loading from "@/components/common/Loading/Loading";
 
 const Title = dynamic(() => import("@/components/common/Title/Title"));
 
-// Utility function to format rate properly
 const formatRate = (rate) => {
   if (rate === null || rate === undefined || rate === "") return "—";
   const numRate = Number(rate);
@@ -15,7 +14,6 @@ const formatRate = (rate) => {
   return `₹${numRate.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-// Utility function to format tons properly
 const formatTons = (tons) => {
   if (tons === null || tons === undefined || tons === "") return "0.00";
   const numTons = Number(tons);
@@ -23,7 +21,6 @@ const formatTons = (tons) => {
   return numTons.toFixed(2);
 };
 
-// Utility function to validate and calculate value
 const calculateValue = (tons, rate) => {
   const numTons = Number(tons) || 0;
   const numRate = Number(rate) || 0;
@@ -55,22 +52,21 @@ const SaudaDetails = ({
     });
   };
 
-  // Validate and process sauda details
   const validatedSaudaDetails = useMemo(() => {
     if (!Array.isArray(saudaDetails)) return [];
-    
+
     return saudaDetails.map((company) => {
       if (!company || !company.days || !Array.isArray(company.days)) return company;
-      
+
       const processedDays = company.days.map((day) => {
         if (!day || !day.units || !Array.isArray(day.units)) return day;
-        
+
         const processedUnits = day.units.map((unit) => {
           if (!unit || !unit.commodities || !Array.isArray(unit.commodities)) return unit;
-          
+
           const processedCommodities = unit.commodities.map((commodity) => {
             if (!commodity || !commodity.saudas || !Array.isArray(commodity.saudas)) return commodity;
-            
+
             const processedSaudas = commodity.saudas.map((sauda) => {
               const validatedSauda = {
                 ...sauda,
@@ -78,60 +74,55 @@ const SaudaDetails = ({
                 finalRate: sauda.finalRate ? Number(sauda.finalRate) : 0,
                 value: calculateValue(sauda.tons, sauda.finalRate),
               };
-              
-              // Validate rate
+
               if (!validatedSauda.finalRate || validatedSauda.finalRate <= 0) {
                 validatedSauda.hasInvalidRate = true;
               }
-              
+
               return validatedSauda;
             });
-            
-            // Recalculate total tons for commodity
+
             const commodityTotalTons = processedSaudas.reduce(
               (sum, s) => sum + (Number(s.tons) || 0),
               0
             );
-            
+
             return {
               ...commodity,
               saudas: processedSaudas,
               totalTons: commodityTotalTons,
             };
           });
-          
-          // Recalculate unit total tons
+
           const unitTotalTons = processedCommodities.reduce(
             (sum, c) => sum + (Number(c.totalTons) || 0),
             0
           );
-          
+
           return {
             ...unit,
             commodities: processedCommodities,
             unitTotalTons,
           };
         });
-        
-        // Recalculate day total tons
+
         const dayTotalTons = processedUnits.reduce(
           (sum, u) => sum + (Number(u.unitTotalTons) || 0),
           0
         );
-        
+
         return {
           ...day,
           units: processedUnits,
           dayTotalTons,
         };
       });
-      
-      // Recalculate company total tons
+
       const companyTotalTons = processedDays.reduce(
         (sum, d) => sum + (Number(d.dayTotalTons) || 0),
         0
       );
-      
+
       return {
         ...company,
         days: processedDays,
@@ -252,11 +243,10 @@ const SaudaDetails = ({
                                       {com.saudas.map((s, k) => (
                                         <div
                                           key={k}
-                                          className={`flex items-center justify-between text-sm px-3 py-2 rounded-md border transition-all duration-200 hover:scale-[1.01] ${
-                                            k % 2 === 0
+                                          className={`flex items-center justify-between text-sm px-3 py-2 rounded-md border transition-all duration-200 hover:scale-[1.01] ${k % 2 === 0
                                               ? "bg-white dark:bg-gray-600 border-gray-200 dark:border-gray-500"
                                               : "bg-gray-50 dark:bg-gray-500 border-gray-200 dark:border-gray-600"
-                                          }`}
+                                            }`}
                                         >
                                           <span className="text-gray-800 dark:text-gray-200 flex items-center gap-1">
                                             <Hash size={14} /> Sauda No.{" "}
@@ -266,9 +256,8 @@ const SaudaDetails = ({
                                             </span>
                                           </span>
                                           <div className="flex flex-col items-end gap-1">
-                                            <span className={`text-gray-700 dark:text-gray-100 font-bold italic ${
-                                              s.hasInvalidRate ? "text-red-600 dark:text-red-400" : ""
-                                            }`}>
+                                            <span className={`text-gray-700 dark:text-gray-100 font-bold italic ${s.hasInvalidRate ? "text-red-600 dark:text-red-400" : ""
+                                              }`}>
                                               {formatTons(s.tons)} Tons {com.commodity} at{" "}
                                               {s.unit} Location @ {formatRate(s.finalRate)}
                                             </span>

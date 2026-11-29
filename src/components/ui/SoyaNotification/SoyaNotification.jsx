@@ -25,11 +25,11 @@ export default function SoyaNotification({ data }) {
     >
       <div className="relative w-full aspect-[3/1] bg-gradient-to-r from-green-800 to-green-600 rounded-xl shadow-lg overflow-hidden flex flex-col justify-center px-8 text-white group">
         <button
-            onClick={handleCopy}
-            className="absolute top-4 right-4 p-2 bg-white/10 hover:bg-white/20 rounded-lg backdrop-blur-sm transition-all z-10"
-            title="Copy Notification Text"
+          onClick={handleCopy}
+          className="absolute top-4 right-4 p-2 bg-white/10 hover:bg-white/20 rounded-lg backdrop-blur-sm transition-all z-10"
+          title="Copy Notification Text"
         >
-            {copied ? <Check className="w-5 h-5 text-green-300" /> : <Copy className="w-5 h-5 text-white" />}
+          {copied ? <Check className="w-5 h-5 text-green-300" /> : <Copy className="w-5 h-5 text-white" />}
         </button>
 
         <div className="absolute -bottom-8 -right-8 p-4 opacity-10 pointer-events-none">
@@ -51,14 +51,14 @@ export default function SoyaNotification({ data }) {
         <h3 className="text-xl md:text-3xl font-bold mb-1 md:mb-2 truncate pr-16">
           {companyName}
         </h3>
-        
+
         <div className="flex flex-col">
-            <div className="text-sm md:text-xl font-medium opacity-90">
-                {location} • {date}
-            </div>
-            <div className="text-sm md:text-lg opacity-80">
-                {commodity}
-            </div>
+          <div className="text-sm md:text-xl font-medium opacity-90">
+            {location} • {date}
+          </div>
+          <div className="text-sm md:text-lg opacity-80">
+            {commodity}
+          </div>
         </div>
 
         <div className="mt-auto pt-2 md:pt-4 flex items-end justify-between relative z-10">

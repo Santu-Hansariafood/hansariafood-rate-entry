@@ -70,10 +70,9 @@ export default function ManageSoyaVisibility() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
               className={`rounded-xl p-4 border flex items-center justify-between
-                ${
-                  company.isSoyaVisible
-                    ? "bg-green-900 border-green-700"
-                    : "bg-red-900 border-red-700"
+                ${company.isSoyaVisible
+                  ? "bg-green-900 border-green-700"
+                  : "bg-red-900 border-red-700"
                 }`}
             >
               <div className="min-w-0">
@@ -81,9 +80,8 @@ export default function ManageSoyaVisibility() {
                   {company.name}
                 </h3>
                 <p
-                  className={`text-sm ${
-                    company.isSoyaVisible ? "text-green-300" : "text-red-300"
-                  }`}
+                  className={`text-sm ${company.isSoyaVisible ? "text-green-300" : "text-red-300"
+                    }`}
                 >
                   {company.isSoyaVisible
                     ? "Visible in Soya Rate"
@@ -95,10 +93,9 @@ export default function ManageSoyaVisibility() {
                 disabled={updatingId === company._id}
                 onClick={() => toggleVisibility(company)}
                 className={`p-2 rounded-lg transition disabled:opacity-50
-                  ${
-                    company.isSoyaVisible
-                      ? "bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-300 dark:hover:bg-green-900/60"
-                      : "bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60"
+                  ${company.isSoyaVisible
+                    ? "bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-300 dark:hover:bg-green-900/60"
+                    : "bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60"
                   }`}
               >
                 {company.isSoyaVisible ? (
