@@ -15,6 +15,7 @@ import {
 import { motion } from "framer-motion";
 import { toast } from "@/utils/toast/toast";
 import useRateGroups from "@/hooks/Rate/useRateGroups";
+import DateSelector from "@/components/common/DateSelector/DateSelector";
 
 ChartJS.register(
   BarElement,
@@ -30,7 +31,13 @@ const normalize = (value) => String(value ?? "").trim().toLocaleLowerCase();
 const rateKey = (company, location, commodity) =>
   [company, location, commodity].map(normalize).join("|||");
 
-const TargetAchievementChart = ({ rates, saudas, date, today }) => {
+const TargetAchievementChart = ({
+  rates,
+  saudas,
+  date,
+  today,
+  onDateChange,
+}) => {
   const [chartType, setChartType] = useState("bar");
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const chartRef = useRef(null);
@@ -272,7 +279,18 @@ const TargetAchievementChart = ({ rates, saudas, date, today }) => {
             Compare target and achieved quantities in tons.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full sm:w-64">
+            <DateSelector
+              value={date ? date.split("-").reverse().join("-") : ""}
+              onChange={(selectedDate) => {
+                if (selectedDate) {
+                  onDateChange(selectedDate.split("-").reverse().join("-"));
+                }
+              }}
+              label="Chart date"
+            />
+          </div>
           <select
             className="rounded-full border border-gray-200 bg-white/80 px-4 py-2
                        text-sm shadow-sm backdrop-blur dark:border-gray-700

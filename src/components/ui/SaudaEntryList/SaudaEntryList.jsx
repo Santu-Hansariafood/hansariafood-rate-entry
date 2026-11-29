@@ -171,6 +171,7 @@ const SaudaEntryList = () => {
           saudas={saudas}
           date={date}
           today={today}
+          onDateChange={setDate}
         />
       </div>
     </Suspense>
