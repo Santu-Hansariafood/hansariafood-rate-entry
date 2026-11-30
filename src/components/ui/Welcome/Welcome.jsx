@@ -222,12 +222,10 @@ export default function Welcome() {
               <AdminKpiRow companiesCount={assignedCompanies.length} />
             </section>
 
-            <div className="mt-6 grid gap-6 lg:grid-cols-3">
-              <div className="lg:col-span-2">
-                <section role="region" aria-label="Rate Taken Tracker">
-                  <RateTakenSection />
-                </section>
-              </div>
+            <div className="mt-6">
+              <section role="region" aria-label="Rate Taken Tracker">
+                <RateTakenSection />
+              </section>
             </div>
 
             <AdminSections />
