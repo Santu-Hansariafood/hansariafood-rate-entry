@@ -22,13 +22,14 @@ const RateEntryList = () => {
 
   return (
     <Suspense fallback={<Loading />}>
-      <div className="relative min-h-screen overflow-x-clip bg-gray-100 p-3 dark:bg-gray-950 sm:p-6">
+      <div className="relative min-h-screen p-4 sm:p-6 bg-gray-100 dark:bg-gray-950 overflow-hidden">
         <div className="absolute -top-32 -left-32 w-96 h-96 bg-indigo-500/30 rounded-full blur-3xl" />
         <div className="absolute top-1/2 -right-32 w-96 h-96 bg-pink-500/20 rounded-full blur-3xl" />
 
         <motion.div
-          className="relative z-10 mx-auto max-w-7xl rounded-3xl border border-white/20
-                   bg-white/70 p-4 shadow-2xl backdrop-blur-xl dark:bg-gray-900/70 sm:p-6 md:p-10"
+          className="relative z-10 max-w-7xl mx-auto rounded-3xl border border-white/20
+                   bg-white/70 dark:bg-gray-900/70 backdrop-blur-xl
+                   shadow-2xl p-6 md:p-10"
           initial={{ opacity: 0, y: 25 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
@@ -43,14 +44,13 @@ const RateEntryList = () => {
               No rate entries found today 📭
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {Object.entries(groupedRates).map(([mobile, data], i) => (
                 <motion.div
                   key={mobile}
                   layout
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.1 }}
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.05 }}
                   className="group rounded-2xl border border-white/20
                            bg-white/80 dark:bg-gray-900/60 backdrop-blur-lg
@@ -101,7 +101,7 @@ const RateEntryList = () => {
                                            shadow-sm"
                                 >
                                   <div className="flex items-center justify-between">
-                                    <div className="min-w-0 break-words text-sm font-medium text-blue-600 dark:text-blue-400">
+                                    <div className="text-sm font-medium text-blue-600 dark:text-blue-400">
                                       <Building2 size={14} className="inline mr-1" />
                                       {entry.company}
                                     </div>
@@ -110,8 +110,8 @@ const RateEntryList = () => {
                                       {new Date(entry.lastUpdated).toLocaleTimeString("en-GB", { hour: '2-digit', minute: '2-digit' })}
                                     </div>
                                   </div>
-                                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-                                    <span className="flex min-w-0 items-center break-words text-purple-600 dark:text-purple-400">
+                                  <div className="flex justify-between mt-2 text-sm">
+                                    <span className="text-purple-600 dark:text-purple-400 flex items-center">
                                       <MapPin size={14} className="mr-1" /> {entry.location}
                                     </span>
                                     <span className="text-green-600 dark:text-green-400 font-bold flex items-center">
