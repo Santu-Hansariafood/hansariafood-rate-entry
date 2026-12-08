@@ -32,6 +32,9 @@ export default function RateTakenSection() {
     categories,
     selectedCategory,
     setSelectedCategory,
+    groups,
+    selectedGroupId,
+    setSelectedGroupId,
     tracker,
     takenCompanies,
     pendingCompanies,
@@ -41,14 +44,17 @@ export default function RateTakenSection() {
     progress,
     loadingCompanies,
     loadingCategories,
+    loadingGroups,
     loadingTaken,
     savingIds,
     companiesError,
     categoriesError,
+    groupsError,
     statusError,
     actionsDisabled,
     fetchCompanies,
     fetchCategories,
+    fetchGroups,
     reloadStatus,
     toggleTaken,
   } = useRateTaken();
@@ -217,6 +223,59 @@ export default function RateTakenSection() {
                     <button
                       type="button"
                       onClick={fetchCategories}
+                      className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-red-700"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4">
+                <div className="mb-2.5 flex items-center justify-between gap-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    Company Group
+                  </p>
+                  {selectedGroupId && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedGroupId("")}
+                      className="text-[11px] font-semibold text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <div className="scrollbar-hidden flex max-h-28 flex-wrap gap-2 overflow-y-auto pr-1">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedGroupId("")}
+                    className={categoryChipClass(selectedGroupId === "")}
+                  >
+                    All Groups
+                  </button>
+                  {groups.map((group) => (
+                    <button
+                      key={group._id}
+                      type="button"
+                      onClick={() => setSelectedGroupId(group._id)}
+                      className={categoryChipClass(selectedGroupId === group._id)}
+                    >
+                      {group.name}
+                      <span className="ml-1 opacity-70">
+                        ({(group.companies || []).length})
+                      </span>
+                    </button>
+                  ))}
+                  {loadingGroups && <Loading />}
+                </div>
+                {groupsError && (
+                  <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-red-200 bg-red-50/80 px-4 py-2.5 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+                    <AlertCircle size={15} className="shrink-0" />
+                    <p className="flex-1">{groupsError}</p>
+                    <button
+                      type="button"
+                      onClick={fetchGroups}
                       className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-red-700"
                     >
                       Retry

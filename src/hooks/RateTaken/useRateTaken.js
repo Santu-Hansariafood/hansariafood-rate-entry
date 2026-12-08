@@ -19,14 +19,18 @@ const getDateKey = () =>
 export default function useRateTaken() {
   const [companies, setCompanies] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [groups, setGroups] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedGroupId, setSelectedGroupId] = useState("");
   const [tracker, setTracker] = useState({ date: "", takenIds: [] });
   const [loadingCompanies, setLoadingCompanies] = useState(true);
   const [loadingCategories, setLoadingCategories] = useState(true);
+  const [loadingGroups, setLoadingGroups] = useState(true);
   const [loadingTaken, setLoadingTaken] = useState(false);
   const [savingIds, setSavingIds] = useState([]);
   const [companiesError, setCompaniesError] = useState("");
   const [categoriesError, setCategoriesError] = useState("");
+  const [groupsError, setGroupsError] = useState("");
   const [statusError, setStatusError] = useState("");
   const [statusReload, setStatusReload] = useState(0);
   const lastTodayRef = useRef("");
@@ -89,13 +93,45 @@ export default function useRateTaken() {
     }
   }, []);
 
+  const fetchGroups = useCallback(async () => {
+    setLoadingGroups(true);
+    setGroupsError("");
+
+    try {
+      const allGroups = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const { data } = await axiosInstance.get("/groups", {
+          params: { page, limit: 100 },
+        });
+        allGroups.push(...(Array.isArray(data?.groups) ? data.groups : []));
+        totalPages = Number(data?.totalPages) || 1;
+        page += 1;
+      } while (page <= totalPages);
+
+      setGroups(
+        allGroups.sort((first, second) =>
+          first.name.localeCompare(second.name)
+        )
+      );
+    } catch (fetchError) {
+      console.error("Failed to fetch groups for rate tracking:", fetchError);
+      setGroupsError("Could not load company groups. Please try again.");
+    } finally {
+      setLoadingGroups(false);
+    }
+  }, []);
+
   useEffect(() => {
     const today = getDateKey();
     lastTodayRef.current = today;
     setTracker({ date: today, takenIds: [] });
     fetchCompanies();
     fetchCategories();
-  }, [fetchCategories, fetchCompanies]);
+    fetchGroups();
+  }, [fetchCategories, fetchCompanies, fetchGroups]);
 
   useEffect(() => {
     if (!tracker.date) return undefined;
@@ -198,15 +234,39 @@ export default function useRateTaken() {
   );
 
   const filteredCompanies = useMemo(
-    () =>
-      selectedCategory
+    () => {
+      let result = selectedCategory
         ? visibleCompanies.filter(
             (company) =>
               company.category?.trim().toLowerCase() ===
               selectedCategory.trim().toLowerCase()
           )
-        : visibleCompanies,
-    [visibleCompanies, selectedCategory]
+        : visibleCompanies;
+
+      if (selectedGroupId) {
+        const selectedGroup = groups.find(
+          (group) => group._id === selectedGroupId
+        );
+        const groupCompanyNames = new Set(
+          (selectedGroup?.companies || [])
+            .map((company) =>
+              typeof company === "string"
+                ? ""
+                : company?.name?.trim().toLocaleLowerCase()
+            )
+            .filter(Boolean)
+        );
+
+        result = result.filter((company) =>
+          groupCompanyNames.has(
+            company.name?.trim().toLocaleLowerCase()
+          )
+        );
+      }
+
+      return result;
+    },
+    [visibleCompanies, selectedCategory, selectedGroupId, groups]
   );
 
   const takenCompanies = useMemo(
@@ -234,6 +294,9 @@ export default function useRateTaken() {
     categories,
     selectedCategory,
     setSelectedCategory,
+    groups,
+    selectedGroupId,
+    setSelectedGroupId,
     tracker,
     takenIds,
     takenCompanies,
@@ -244,15 +307,18 @@ export default function useRateTaken() {
     progress,
     loadingCompanies,
     loadingCategories,
+    loadingGroups,
     loadingTaken,
     savingIds,
     companiesError,
     categoriesError,
+    groupsError,
     statusError,
     isBusy,
     actionsDisabled,
     fetchCompanies,
     fetchCategories,
+    fetchGroups,
     reloadStatus,
     toggleTaken,
   };
