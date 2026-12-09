@@ -19,14 +19,17 @@ const getDateKey = () =>
 export default function useRateTaken() {
   const [companies, setCompanies] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [groups, setGroups] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [tracker, setTracker] = useState({ date: "", takenIds: [] });
   const [loadingCompanies, setLoadingCompanies] = useState(true);
   const [loadingCategories, setLoadingCategories] = useState(true);
+  const [loadingGroups, setLoadingGroups] = useState(true);
   const [loadingTaken, setLoadingTaken] = useState(false);
   const [savingIds, setSavingIds] = useState([]);
   const [companiesError, setCompaniesError] = useState("");
   const [categoriesError, setCategoriesError] = useState("");
+  const [groupsError, setGroupsError] = useState("");
   const [statusError, setStatusError] = useState("");
   const [statusReload, setStatusReload] = useState(0);
   const lastTodayRef = useRef("");
@@ -89,13 +92,43 @@ export default function useRateTaken() {
     }
   }, []);
 
+  const fetchGroups = useCallback(async () => {
+    setLoadingGroups(true);
+    setGroupsError("");
+
+    try {
+      const allGroups = [];
+      let totalPages = 1;
+
+      for (let page = 1; page <= totalPages; page += 1) {
+        const { data } = await axiosInstance.get("/groups", {
+          params: { page, limit: 100 },
+        });
+        allGroups.push(...(Array.isArray(data?.groups) ? data.groups : []));
+        totalPages = Number(data?.totalPages) || 1;
+      }
+
+      setGroups(
+        allGroups.filter(
+          (group) => group?._id && group.name
+        )
+      );
+    } catch (fetchError) {
+      console.error("Failed to fetch groups for rate tracking:", fetchError);
+      setGroupsError("Could not load company groups. Please try again.");
+    } finally {
+      setLoadingGroups(false);
+    }
+  }, []);
+
   useEffect(() => {
     const today = getDateKey();
     lastTodayRef.current = today;
     setTracker({ date: today, takenIds: [] });
     fetchCompanies();
     fetchCategories();
-  }, [fetchCategories, fetchCompanies]);
+    fetchGroups();
+  }, [fetchCategories, fetchCompanies, fetchGroups]);
 
   useEffect(() => {
     if (!tracker.date) return undefined;
@@ -232,6 +265,7 @@ export default function useRateTaken() {
     companies,
     visibleCompanies,
     categories,
+    groups,
     selectedCategory,
     setSelectedCategory,
     tracker,
@@ -244,15 +278,18 @@ export default function useRateTaken() {
     progress,
     loadingCompanies,
     loadingCategories,
+    loadingGroups,
     loadingTaken,
     savingIds,
     companiesError,
     categoriesError,
+    groupsError,
     statusError,
     isBusy,
     actionsDisabled,
     fetchCompanies,
     fetchCategories,
+    fetchGroups,
     reloadStatus,
     toggleTaken,
   };

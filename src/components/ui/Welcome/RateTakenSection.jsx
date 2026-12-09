@@ -10,9 +10,9 @@ import {
   RefreshCw,
   RotateCcw,
 } from "lucide-react";
+import { Suspense, useState } from "react";
 import useRateTaken from "@/hooks/RateTaken/useRateTaken";
 import Loading from "@/components/common/Loading/Loading";
-import { Suspense } from "react";
 
 const categoryChipClass = (active) =>
   [
@@ -28,8 +28,10 @@ const companyChipClass = (status) =>
     : "group inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-100 hover:shadow-md hover:shadow-sky-500/10 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 dark:border-sky-500/25 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:border-sky-500/40 dark:hover:bg-sky-500/20";
 
 export default function RateTakenSection() {
+  const [selectedGroupId, setSelectedGroupId] = useState("");
   const {
     categories,
+    groups,
     selectedCategory,
     setSelectedCategory,
     tracker,
@@ -41,17 +43,31 @@ export default function RateTakenSection() {
     progress,
     loadingCompanies,
     loadingCategories,
+    loadingGroups,
     loadingTaken,
     savingIds,
     companiesError,
     categoriesError,
+    groupsError,
     statusError,
     actionsDisabled,
     fetchCompanies,
     fetchCategories,
+    fetchGroups,
     reloadStatus,
     toggleTaken,
   } = useRateTaken();
+  const selectedGroup = groups.find((group) => group._id === selectedGroupId);
+  const selectedGroupCompanyNames = new Set(
+    (selectedGroup?.companies || [])
+      .map((company) => company?.name?.trim().toLocaleLowerCase())
+      .filter(Boolean)
+  );
+  const visiblePendingCompanies = selectedGroup
+    ? pendingCompanies.filter((company) =>
+        selectedGroupCompanyNames.has(company.name.trim().toLocaleLowerCase())
+      )
+    : pendingCompanies;
 
   return (
     <Suspense fallback={<Loading />}>
@@ -239,12 +255,55 @@ export default function RateTakenSection() {
                         Rates to Take
                       </h3>
                       <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-600 dark:bg-sky-500/10 dark:text-sky-300">
-                        {pendingCount}
+                        {visiblePendingCompanies.length}
                       </span>
                     </div>
-                    {pendingCount ? (
+                    <div className="mb-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedGroupId("")}
+                        aria-pressed={!selectedGroup}
+                        className={categoryChipClass(!selectedGroup)}
+                      >
+                        All companies
+                      </button>
+                      {groups.map((group) => (
+                        <button
+                          key={group._id}
+                          type="button"
+                          onClick={() => setSelectedGroupId(group._id)}
+                          aria-pressed={selectedGroupId === group._id}
+                          className={categoryChipClass(
+                            selectedGroupId === group._id
+                          )}
+                        >
+                          {group.name}
+                        </button>
+                      ))}
+                      {loadingGroups && (
+                        <Loader2
+                          size={14}
+                          className="animate-spin self-center text-indigo-500"
+                          aria-label="Loading groups"
+                        />
+                      )}
+                    </div>
+                    {groupsError && (
+                      <div className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-red-200 bg-red-50/80 px-4 py-2.5 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+                        <AlertCircle size={15} className="shrink-0" />
+                        <p className="flex-1">{groupsError}</p>
+                        <button
+                          type="button"
+                          onClick={fetchGroups}
+                          className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-red-700"
+                        >
+                          Retry
+                        </button>
+                      </div>
+                    )}
+                    {visiblePendingCompanies.length ? (
                       <div className="flex flex-wrap gap-2">
-                        {pendingCompanies.map((company) => {
+                        {visiblePendingCompanies.map((company) => {
                           const isSaving = savingIds.includes(company._id);
                           return (
                             <button
@@ -269,7 +328,9 @@ export default function RateTakenSection() {
                       </div>
                     ) : (
                       <p className="text-sm text-slate-400 dark:text-slate-500">
-                        All companies are marked as taken.
+                        {selectedGroup
+                          ? `No companies in ${selectedGroup.name} are waiting for rates.`
+                          : "All companies are marked as taken."}
                       </p>
                     )}
                   </div>
