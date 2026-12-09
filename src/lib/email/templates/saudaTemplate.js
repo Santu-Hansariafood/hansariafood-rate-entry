@@ -23,12 +23,17 @@ export const buildSaudaEntryGroups = async (records = []) => {
     const items = locationEntries.flatMap(([location, list]) =>
       (Array.isArray(list) ? list : [])
         .filter(Boolean)
-        .map((item) => ({
-          ...item,
-          company: record.company || "",
-          groupNames,
-          location: item.location || location,
-        })),
+        .map((item) => {
+          const entry =
+            typeof item.toObject === "function" ? item.toObject() : item;
+
+          return {
+            ...entry,
+            company: record.company || "",
+            groupNames,
+            location: entry.location || location,
+          };
+        }),
     );
 
     if (!items.length) return;
