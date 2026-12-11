@@ -199,7 +199,7 @@ export async function GET(req) {
     await connectDB();
 
     const userCompany = await UserCompany.findOne({ mobile })
-      .populate("companies.companyId", "name location")
+      .populate("companies.companyId", "name location commodities")
       .lean();
 
     if (!userCompany) {

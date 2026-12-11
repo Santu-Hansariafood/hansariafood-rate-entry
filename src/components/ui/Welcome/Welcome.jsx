@@ -50,6 +50,10 @@ const RateTakenSection = dynamic(
   () => import("@/components/ui/Welcome/RateTakenSection"),
   { loading: () => <Loading /> }
 );
+const TalkingSheet = dynamic(
+  () => import("@/components/ui/Welcome/TalkingSheet"),
+  { loading: () => <Loading /> }
+);
 
 export default function Welcome() {
   const { mobile } = useUser();
@@ -225,6 +229,13 @@ export default function Welcome() {
               </section>
             </div>
 
+            <div className="mt-6">
+              <TalkingSheet
+                mobile={effectiveMobile}
+                assignedCompanies={assignedCompanies}
+              />
+            </div>
+
             <AdminSections />
           </div>
         </div>
@@ -263,6 +274,12 @@ export default function Welcome() {
           >
             Reset Password
           </Link>
+        </div>
+        <div className="mt-8">
+          <TalkingSheet
+            mobile={effectiveMobile}
+            assignedCompanies={assignedCompanies}
+          />
         </div>
         <div className="mt-12">
           <Title text="Assigned Companies" />
