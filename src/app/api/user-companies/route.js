@@ -110,6 +110,73 @@ export async function POST(req) {
   }
 }
 
+export async function PUT(req) {
+  const limited = rateLimitGuard(req, "write");
+  if (limited) return limited;
+
+  if (!verifyApiKey(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const { mobile, companies } = await req.json();
+    if (!mobile || !Array.isArray(companies)) {
+      return NextResponse.json(
+        { error: "Mobile number and companies array are required" },
+        { status: 400 },
+      );
+    }
+
+    for (const company of companies) {
+      if (
+        !company ||
+        !company.companyId ||
+        !Array.isArray(company.locations) ||
+        company.locations.length === 0 ||
+        company.locations.some(
+          (location) =>
+            typeof location !== "string" || !location.trim(),
+        )
+      ) {
+        return NextResponse.json(
+          { error: "Invalid company data structure" },
+          { status: 400 },
+        );
+      }
+    }
+
+    await connectDB();
+
+    if (companies.length === 0) {
+      await UserCompany.deleteOne({ mobile });
+      return NextResponse.json(
+        { message: "Company and location assignments cleared", companies: [] },
+        { status: 200 },
+      );
+    }
+
+    const updatedUserCompany = await UserCompany.findOneAndUpdate(
+      { mobile },
+      { $set: { companies } },
+      { new: true, upsert: true, runValidators: true },
+    );
+
+    return NextResponse.json(
+      {
+        message: "Company and location assignments updated successfully",
+        companies: updatedUserCompany.companies,
+      },
+      { status: 200 },
+    );
+  } catch (error) {
+    console.error("Error in PUT /api/user-companies:", error);
+    return NextResponse.json(
+      { error: "Server error: " + error.message },
+      { status: 500 },
+    );
+  }
+}
+
 export async function GET(req) {
   const limited = rateLimitGuard(req, "read");
   if (limited) return limited;

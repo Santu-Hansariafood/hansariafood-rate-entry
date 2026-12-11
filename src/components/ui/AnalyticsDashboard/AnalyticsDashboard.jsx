@@ -13,7 +13,7 @@ import {
   Legend,
 } from 'chart.js';
 import { motion } from 'framer-motion';
-import { TrendingUp, FileText, CheckCircle, BarChart3, BrainCircuit, ArrowLeft, History, MapPin } from 'lucide-react';
+import { TrendingUp, FileText, CheckCircle, BarChart3, BrainCircuit, ArrowLeft, History } from 'lucide-react';
 import Loading from '@/components/common/Loading/Loading';
 import Link from 'next/link';
 import { generateAnalyticsPDF } from '@/utils/generateAnalyticsPDF';
@@ -283,14 +283,22 @@ const AnalyticsDashboard = () => {
                   </span>
                   <span className="text-[10px] text-gray-400">{new Date(work.timestamp).toLocaleTimeString()}</span>
                 </div>
-                <h4 className="font-bold text-gray-900 dark:text-white truncate">{work.company}</h4>
+                <h4 className="font-bold text-gray-900 dark:text-white truncate">
+                  {work.company} - {work.unit}
+                </h4>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Employee: {work.employee}
+                </p>
                 <div className="flex items-center gap-4 mt-2 text-xs text-gray-500 dark:text-gray-400">
-                  <div className="flex items-center gap-1">
-                    <MapPin size={12} /> {work.unit}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <span className="font-bold text-gray-700 dark:text-gray-300">{work.tons} Tons</span>
-                  </div>
+                  {work.type === "Sauda" ? (
+                    <span className="font-bold text-gray-700 dark:text-gray-300">
+                      {work.tons} Tons
+                    </span>
+                  ) : (
+                    <span className="font-bold text-gray-700 dark:text-gray-300">
+                      Rate: {work.rate}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[10px] mt-2 text-gray-400 italic">Commodity: {work.commodity}</p>
               </div>

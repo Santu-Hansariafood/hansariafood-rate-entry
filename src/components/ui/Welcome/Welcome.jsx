@@ -11,6 +11,7 @@ import {
   Package,
   ShieldCheck,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 import Loading from "@/components/common/Loading/Loading";
@@ -171,10 +172,6 @@ export default function Welcome() {
                            border border-gray-200 dark:border-gray-700
                            rounded-lg shadow-md hover:shadow-lg p-5"
               >
-                <h3 className="font-bold text-lg bg-gradient-to-r from-blue-500 to-teal-400 bg-clip-text text-transparent">
-                  {company.companyId.name}
-                </h3>
-
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mt-3">
                   {company.locations.map((loc, idx) => (
                     <span
@@ -184,7 +181,7 @@ export default function Welcome() {
                                  text-xs px-3 py-1 rounded-full
                                  text-center font-medium shadow-sm"
                     >
-                      {loc}
+                      {company.companyId.name} - {loc}
                     </span>
                   ))}
                 </div>
@@ -290,10 +287,6 @@ export default function Welcome() {
                                bg-white/80 dark:bg-gray-900/60 backdrop-blur-lg
                                shadow-lg hover:shadow-2xl transition-all p-6"
                   >
-                    <h3 className="font-bold text-lg bg-gradient-to-r from-blue-500 to-teal-400 bg-clip-text text-transparent">
-                      {company.companyId.name}
-                    </h3>
-
                     <div className="flex flex-wrap gap-2 mt-4">
                       {company.locations.map((loc, idx) => (
                         <span
@@ -304,7 +297,7 @@ export default function Welcome() {
                                      text-blue-800 dark:text-blue-200
                                      shadow-sm hover:scale-105 transition"
                         >
-                          {loc}
+                          {company.companyId.name} - {loc}
                         </span>
                       ))}
                     </div>
@@ -369,6 +362,13 @@ const AdminHero = ({ name, today }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/register"
+            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:border-indigo-500/40 dark:hover:text-indigo-300"
+          >
+            <Users size={16} />
+            Manage Employees
+          </Link>
           <Link
             href="/analytics"
             className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:-translate-y-0.5 hover:shadow-xl"

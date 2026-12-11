@@ -104,8 +104,8 @@ export default function useRegisterActions({ companies, fetchUsers }) {
   };
 
   const handleSave = async () => {
-    if (!selectedCompanies.length || !selectedLocations.length) {
-      toast.error("Please select at least one company and location");
+    if (selectedCompanies.length > 0 && !selectedLocations.length) {
+      toast.error("Please select at least one location");
       return;
     }
 
@@ -126,12 +126,12 @@ export default function useRegisterActions({ companies, fetchUsers }) {
         return;
       }
 
-      await axiosInstance.post("/user-companies", {
+      await axiosInstance.put("/user-companies", {
         mobile: selectedUser.mobile,
         companies: companiesData,
       });
 
-      toast.success("Companies and locations assigned successfully");
+      toast.success("Company and location assignments updated successfully");
       handleClosePopup();
       fetchUsers();
     } catch (error) {

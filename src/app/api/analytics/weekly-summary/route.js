@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import SaudaEntry from "@/models/SaudaEntry";
 import Rate from "@/models/Rate";
+import User from "@/models/User";
 import { verifyApiKey } from "@/middleware/apiKeyMiddleware/apiKeyMiddleware";
 import { cachedJson, rateLimitGuard } from "@/lib/apiUtils";
 
@@ -128,10 +129,32 @@ export async function GET(request) {
       0,
     );
 
-    const recentSaudas = await SaudaEntry.find()
-      .sort({ createdAt: -1 })
-      .limit(5)
-      .lean();
+    const [recentSaudas, recentRates] = await Promise.all([
+      SaudaEntry.find().sort({ createdAt: -1 }).limit(5).lean(),
+      Rate.find({ mobile: { $exists: true, $nin: ["", null] } })
+        .sort({ updatedAt: -1 })
+        .limit(10)
+        .select("company location commodity mobile newRate updatedAt")
+        .lean(),
+    ]);
+
+    const normalizeMobile = (mobile) => {
+      const value = Number(String(mobile || "").trim());
+      return Number.isSafeInteger(value) && value > 0 ? String(value) : "";
+    };
+    const mobiles = [
+      ...recentSaudas.map((entry) => entry.mobile),
+      ...recentRates.map((rate) => rate.mobile),
+    ]
+      .map(normalizeMobile)
+      .filter(Boolean);
+    const users = await User.find(
+      { mobile: { $in: [...new Set(mobiles)].map(Number) } },
+      { mobile: 1, name: 1 },
+    ).lean();
+    const employeeNames = new Map(
+      users.map((user) => [normalizeMobile(user.mobile), user.name]),
+    );
 
     const worksDone = [];
     recentSaudas.forEach((doc) => {
@@ -143,6 +166,9 @@ export async function GET(request) {
               unit: item.unit || unit,
               commodity: item.commodity,
               tons: item.tons,
+              employee:
+                employeeNames.get(normalizeMobile(doc.mobile)) ||
+                "Unknown employee",
               date: doc.date,
               type: "Sauda",
               timestamp: doc.createdAt,
@@ -150,6 +176,19 @@ export async function GET(request) {
           });
         });
       }
+    });
+
+    recentRates.forEach((rate) => {
+      worksDone.push({
+        company: rate.company,
+        unit: rate.location,
+        commodity: rate.commodity,
+        rate: rate.newRate,
+        employee:
+          employeeNames.get(normalizeMobile(rate.mobile)) || "Unknown employee",
+        type: "Rate",
+        timestamp: rate.updatedAt,
+      });
     });
 
     const sortedWorks = worksDone
