@@ -3,21 +3,80 @@ import mongoose from "mongoose";
 
 const MESSAGE_ENDPOINT = "/api/v1/messages/send";
 const BULK_MESSAGE_ENDPOINT = "/api/v1/messages/bulk";
+const MAX_BULK_RECIPIENTS = 1000;
 
-export const getSaudaBidRecipients = async () => {
-  const users = await User.find({
-    toUserId: { $type: "string", $ne: "" },
-  })
-    .select("toUserId -_id")
-    .lean();
+const sendBulkTemplateMessages = async (
+  endpoint,
+  apiKey,
+  templateName,
+  recipients,
+) => {
+  let sent = 0;
+  const jobs = [];
 
-  return [
-    ...new Set(
-      users
-        .map((user) => user.toUserId?.trim())
-        .filter(Boolean),
-    ),
-  ];
+  for (
+    let offset = 0;
+    offset < recipients.length;
+    offset += MAX_BULK_RECIPIENTS
+  ) {
+    const batch = recipients.slice(offset, offset + MAX_BULK_RECIPIENTS);
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ templateName, recipients: batch }),
+        signal: AbortSignal.timeout(15000),
+      });
+
+      let result;
+      try {
+        result = await response.json();
+      } catch (error) {
+        if (response.ok) {
+          throw new Error("Message API returned an invalid JSON response", {
+            cause: error,
+          });
+        }
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          result?.error ||
+            `Message API request failed with HTTP ${response.status}`,
+        );
+      }
+
+      const job = {
+        jobId: result?.jobId,
+        statusUrl: result?.statusUrl,
+        recipients: batch.length,
+      };
+      jobs.push(job);
+      sent += batch.length;
+      console.log("Job:", job.jobId, "Status:", job.statusUrl);
+    } catch (error) {
+      const delivered = sent;
+      const wrappedError = new Error(
+        delivered
+          ? `Bulk message batch failed after ${delivered} recipients: ${error.message}`
+          : error.message,
+        { cause: error },
+      );
+      wrappedError.delivered = delivered;
+      throw wrappedError;
+    }
+  }
+
+  return {
+    sent,
+    jobs,
+    ...(jobs.length === 1
+      ? { jobId: jobs[0].jobId, statusUrl: jobs[0].statusUrl }
+      : {}),
+  };
 };
 
 const getConfiguration = (templateIdEnv) => {
@@ -280,49 +339,40 @@ const sendTemplateMessagesToEmployeeMobiles = async (
   if (recipients.length === 0) return { sent: 0 };
 
   const config = getTemplateMessageConfiguration();
-  const messageRecipients = list.flatMap((entry) =>
-    recipients.map((toUserId) => ({
-      toUserId,
-      language: "en",
-      variables: getVariables(entry),
-    }))
-  );
-  const response = await fetch(config.endpoint, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      templateName,
-      recipients: messageRecipients,
-    }),
-    signal: AbortSignal.timeout(15000),
-  });
+  const jobs = [];
+  let sent = 0;
 
-  let result;
-  try {
-    result = await response.json();
-  } catch (error) {
-    if (response.ok) {
-      throw new Error("Message API returned an invalid JSON response", {
-        cause: error,
-      });
+  for (const entry of list) {
+    const variables = getVariables(entry);
+    for (
+      let offset = 0;
+      offset < recipients.length;
+      offset += MAX_BULK_RECIPIENTS
+    ) {
+      const batch = recipients
+        .slice(offset, offset + MAX_BULK_RECIPIENTS)
+        .map((toUserId) => ({
+          toUserId,
+          language: "en",
+          variables,
+        }));
+      const result = await sendBulkTemplateMessages(
+        config.endpoint,
+        config.apiKey,
+        templateName,
+        batch,
+      );
+      sent += result.sent;
+      jobs.push(...result.jobs);
     }
   }
 
-  if (!response.ok) {
-    throw new Error(
-      result?.error ||
-        `Message API request failed with HTTP ${response.status}`
-    );
-  }
-
-  console.log("Job:", result?.jobId, "Status:", result?.statusUrl);
   return {
-    sent: messageRecipients.length,
-    jobId: result?.jobId,
-    statusUrl: result?.statusUrl,
+    sent,
+    jobs,
+    ...(jobs.length === 1
+      ? { jobId: jobs[0].jobId, statusUrl: jobs[0].statusUrl }
+      : {}),
   };
 };
 
@@ -343,7 +393,7 @@ const sendSaudaBulkTemplate = async (entries, templateName, getVariables) => {
   const list = Array.isArray(entries) ? entries : [];
   if (list.length === 0) return { sent: 0 };
 
-  const recipients = await getSaudaBidRecipients();
+  const recipients = await getRegisteredMobileRecipients();
   if (recipients.length === 0) return { sent: 0 };
 
   const config = getBulkConfiguration();
@@ -355,45 +405,29 @@ const sendSaudaBulkTemplate = async (entries, templateName, getVariables) => {
     const variables = getVariables(entry);
 
     try {
-      const response = await fetch(`${config.baseUrl}${BULK_MESSAGE_ENDPOINT}`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${config.apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          templateName,
-          recipients: recipients.map((toUserId) => ({
+      for (
+        let offset = 0;
+        offset < recipients.length;
+        offset += MAX_BULK_RECIPIENTS
+      ) {
+        const batch = recipients
+          .slice(offset, offset + MAX_BULK_RECIPIENTS)
+          .map((toUserId) => ({
             toUserId,
             language: "en",
             variables,
-          })),
-        }),
-        signal: AbortSignal.timeout(15000),
-      });
-
-      let result;
-      try {
-        result = await response.json();
-      } catch (error) {
-        if (response.ok) {
-          throw new Error("Message API returned an invalid JSON response", {
-            cause: error,
-          });
-        }
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          result?.error ||
-            `Message API request failed with HTTP ${response.status}`
+          }));
+        const result = await sendBulkTemplateMessages(
+          `${config.baseUrl}${BULK_MESSAGE_ENDPOINT}`,
+          config.apiKey,
+          templateName,
+          batch,
         );
+        sent += result.sent;
+        jobs.push(...result.jobs);
       }
-
-      sent += recipients.length;
-      jobs.push({ jobId: result?.jobId, statusUrl: result?.statusUrl });
-      console.log("Job:", result?.jobId, "Status:", result?.statusUrl);
     } catch (error) {
+      sent += error.delivered || 0;
       errors.push(error.message);
     }
   }
