@@ -56,7 +56,6 @@ const sendBulkTemplateMessages = async (
       };
       jobs.push(job);
       sent += batch.length;
-      console.log("Job:", job.jobId, "Status:", job.statusUrl);
     } catch (error) {
       const delivered = sent;
       const wrappedError = new Error(
@@ -358,12 +357,29 @@ const sendTemplateMessagesToEmployeeMobiles = async (
           language: "en",
           variables,
         }));
-      const result = await sendBulkTemplateMessages(
-        config.endpoint,
-        config.apiKey,
+      let result;
+      try {
+        result = await sendBulkTemplateMessages(
+          config.endpoint,
+          config.apiKey,
+          templateName,
+          batch,
+        );
+      } catch (error) {
+        console.error("Failed to queue bulk SMS for registered users:", {
+          templateName,
+          recipients: batch.length,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        throw error;
+      }
+
+      console.info("Bulk SMS queued for registered users:", {
         templateName,
-        batch,
-      );
+        recipients: result.sent,
+        jobs: result.jobs.length,
+        jobIds: result.jobs.map((job) => job.jobId).filter(Boolean),
+      });
       sent += result.sent;
       jobs.push(...result.jobs);
     }
