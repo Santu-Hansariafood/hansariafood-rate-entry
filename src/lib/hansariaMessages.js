@@ -336,7 +336,9 @@ const sendTemplateMessagesToEmployeeMobiles = async (
   if (list.length === 0) return { sent: 0 };
 
   const recipients = await getRegisteredMobileRecipients();
-  if (recipients.length === 0) return { sent: 0 };
+  if (recipients.length === 0) {
+    throw new Error("No registered recipients with valid mobile numbers found");
+  }
 
   const config = getTemplateMessageConfiguration();
   const jobs = [];
