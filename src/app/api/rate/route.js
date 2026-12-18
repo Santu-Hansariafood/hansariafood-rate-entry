@@ -5,7 +5,7 @@ import RateHistory from "@/models/RateHistory";
 import ManageCompany from "@/models/ManageCompany";
 import { verifyApiKey } from "@/middleware/apiKeyMiddleware/apiKeyMiddleware";
 import { emitNotification } from "@/lib/socket";
-import { sendTemplateToRegisteredEmployeeMobiles } from "@/lib/hansariaMessages";
+import { sendRateUpdateSms } from "@/lib/hansariaMessages";
 import { rateLimitGuard } from "@/lib/apiUtils";
 import {
   getGroupNamesByCompanyNames,
@@ -269,9 +269,9 @@ export async function POST(req) {
 
     after(async () => {
       try {
-        await sendTemplateToRegisteredEmployeeMobiles(notificationPayload);
+        await sendRateUpdateSms(notificationPayload);
       } catch (messageError) {
-        console.error("Failed to send rate template messages:", messageError);
+        console.error("Failed to send rate SMS:", messageError);
       }
     });
 
@@ -480,7 +480,7 @@ export async function PUT(req) {
 
     after(async () => {
       try {
-        await sendTemplateToRegisteredEmployeeMobiles(notificationPayload);
+        await sendRateUpdateSms(notificationPayload);
       } catch (messageError) {
         console.error("Failed to send rate template messages:", messageError);
       }

@@ -34,54 +34,30 @@ npm run build
 npm start
 ```
 
-## Hansaria message API
+## Hansaria SMS
 
-Configure these server-side environment variables before using message delivery.
+Configure these server-side environment variables for Rate and Sauda SMS.
 Keep the API key out of client-side code and source control:
 
 ```env
-HANSARIA_API_BASE_URL=https://hfconnect.in
-HANSARIA_API_URL=https://hfconnect.in/api/v1/messages/send
 HANSARIA_API_KEY=
-HANSARIA_ADMIN_ID=
-HANSARIA_TEMPLATE_NAME=hansaria_new_bid
-HANSARIA_RATE_TEMPLATE_ID=6ac76937c5d0a603f0d7e0f8
-HANSARIA_SAUDA_TEMPLATE_ID=6ac76988c5d0a603f0d7e0f9
-HANSARIA_OTP_TEMPLATE_ID=6ac7682dc5d0a603f0d7e0f7
+HANSARIA_SENDER_USER_ID=
 ```
 
-`HANSARIA_API_BASE_URL` should be the API host only; template-ID sends append
-`/api/v1/messages/send` and send one request per recipient. Rate Management and
-new-bid Sauda use `HANSARIA_API_URL` and `HANSARIA_TEMPLATE_NAME`. Configure the
-URL with the `/api/v1/messages/send` path; the app changes the final path to
-`/api/v1/messages/bulk` and sends one bulk request with a recipient entry per
-employee and rate/Sauda entry.
-`HANSARIA_API_KEY` authenticates the request. `HANSARIA_ADMIN_ID` must be the
-sender's MongoDB user ID on hfconnect; it is sent as `adminId`. If the API
-key is bound to a sender account, this ID must match that account.
-The `HANSARIA_*_TEMPLATE_ID` values are hfconnect template MongoDB IDs and are
-sent as `templateId` (not `templateName`); each template must be accessible to
-the API key's workspace.
-Add the API key and any required template IDs to the deployment's server
-environment or local `.env.local` file, and restart the server after changing
-them. Rate Management sends `HANSARIA_TEMPLATE_NAME` to every registered
-employee with a valid mobile number, using `commodity`, `group` (company),
-`consignee` (empty for rate entries), `origin` (location), `quantity`, `rate`,
-and `endTime` (date and update time). Ten-digit Indian mobile numbers are
-prefixed with `91` for `toUserId`. If there are no valid employee mobile
-numbers, no request is sent. Other rate-history notifications continue to use
-the configured `HANSARIA_RATE_TEMPLATE_ID` and registered users' saved
-hfconnect IDs.
-Sauda and OTP notifications continue to use registered users' saved external
-app user IDs and message languages.
-New-bid Sauda notifications use `HANSARIA_TEMPLATE_NAME` (defaults to
-`hansaria_new_bid`). They are sent automatically when a Sauda is created or
-updated, once per saved entry, to registered employees with a valid mobile
-number in the employee list. These messages are in-app messages, not carrier
-SMS.
-The same save flow also sends `hansaria_bid_accepted` (overridable with
-`HANSARIA_SAUDA_BID_ACCEPTED_TEMPLATE`) using the commodity, group, origin,
-consignee, quantity, rate, saved Sauda mobile number, and notes.
+Rate and Sauda notifications send plain-text SMS to registered users with valid
+mobile numbers using `POST https://hfconnect.in/api/v1/messages/send`. Each
+request includes `toUserId`, `text`, and, when configured, `fromUserId`.
+Ten-digit Indian mobile numbers are prefixed with `91`. Requests are sent in
+small concurrent batches; a failed batch is reported with the number already
+delivered. Rate SMS includes the commodity, company, location, rate, quantity,
+and update time. Sauda SMS includes the company, date, and entry details.
+`HANSARIA_SENDER_USER_ID` is optional if the API key already determines the
+sender. Add the values to the deployment's server environment or `.env.local`,
+then restart the server.
+
+Forgot-password OTP notifications still use the template-message API. They
+also require `HANSARIA_API_BASE_URL=https://hfconnect.in`,
+`HANSARIA_ADMIN_ID`, and `HANSARIA_OTP_TEMPLATE_ID`.
 
 The admin dashboard's Rate Taken tracker uses `GET /api/rate-taken?date=YYYY-MM-DD`
 to load marked buyer companies and `POST /api/rate-taken` with `{ date,

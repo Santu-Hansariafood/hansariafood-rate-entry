@@ -5,7 +5,7 @@ import Rate from "@/models/Rate";
 import ManageCompany from "@/models/ManageCompany";
 import { connectDB } from "@/lib/mongodb";
 import { emitNotification } from "@/lib/socket";
-import { sendTemplateToRegisteredEmployeeMobiles } from "@/lib/hansariaMessages";
+import { sendRateUpdateSms } from "@/lib/hansariaMessages";
 import { rateLimitGuard } from "@/lib/apiUtils";
 
 export async function GET(req, { params }) {
@@ -237,7 +237,7 @@ export async function POST(req, { params }) {
                 .select("quantity")
                 .lean()
             : null;
-          await sendTemplateToRegisteredEmployeeMobiles(
+          await sendRateUpdateSms(
             {
               commodity: commodityName,
               group: company?.name || id,
@@ -249,7 +249,7 @@ export async function POST(req, { params }) {
             }
           );
         } catch (messageError) {
-          console.error("Failed to send rate template messages:", messageError);
+          console.error("Failed to send rate SMS:", messageError);
         }
       });
     }

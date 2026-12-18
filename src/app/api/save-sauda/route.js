@@ -13,9 +13,9 @@ import {
 import DeletedSauda from "@/models/DeletedSauda";
 import { emitNotification } from "@/lib/socket";
 import {
-  sendTemplateToRegisteredUsers,
-  sendSaudaBidAcceptedTemplate,
-  sendSaudaBidTemplate,
+  sendSaudaUpdateSms,
+  sendSaudaBidAcceptedSms,
+  sendSaudaBidSms,
 } from "@/lib/hansariaMessages";
 import { validationPatterns } from "@/utils/validationPatterns/validationPatterns";
 import { rateLimitGuard } from "@/lib/apiUtils";
@@ -67,7 +67,7 @@ export async function POST(req) {
     }
 
     let existingEntry;
-    let shouldSendTemplateNotification = false;
+    let shouldSendSmsNotification = false;
     let notificationEntries = {};
     let retryCount = 0;
     const maxRetries = 2;
@@ -218,7 +218,7 @@ export async function POST(req) {
 
             await existingEntry.save();
           }
-          shouldSendTemplateNotification = overallHasChanges;
+          shouldSendSmsNotification = overallHasChanges;
           notificationEntries = normalizedEntries;
         } else {
           existingEntry = await SaudaEntry.create({
@@ -232,7 +232,7 @@ export async function POST(req) {
             lastUpdated: new Date(),
           });
           notificationEntries = normalizedEntries;
-          shouldSendTemplateNotification =
+          shouldSendSmsNotification =
             Object.values(normalizedEntries).some(
               (entries) => entries.length > 0
             );
@@ -318,64 +318,66 @@ export async function POST(req) {
     }
 
     let notificationDelivery = { sent: 0, skipped: 0 };
-    if (shouldSendTemplateNotification) {
-      const saudaDetails = Object.values(notificationEntries)
-        .flat()
-        .map((entry) =>
-          [
-            `Sauda No: ${entry.saudaNo || "N/A"}`,
-            `Commodity: ${entry.commodity || "N/A"}`,
-            `Tons: ${entry.tons}`,
-            `Rate: ${entry.finalRate}`,
-            `Seller: ${entry.sellerCompany || entry.sellerName || "N/A"}`,
-            `Delivery: ${entry.deliveryDate || "N/A"}`,
-          ].join(", ")
+    if (shouldSendSmsNotification) {
+      const changedSaudas = Object.values(notificationEntries).flat();
+      const saudaSummary = changedSaudas
+        .slice(0, 3)
+        .map(
+          (entry) =>
+            `${entry.commodity || "Item"} ${entry.tons}t @ ${entry.finalRate}`,
         )
         .join("; ");
+      const remainingSaudas = changedSaudas.length - 3;
+      const saudaDetails = `${changedSaudas.length} item(s): ${saudaSummary}${
+        remainingSaudas > 0 ? `; +${remainingSaudas} more` : ""
+      }`;
 
       try {
-        notificationDelivery = await sendTemplateToRegisteredUsers(
-          "HANSARIA_SAUDA_TEMPLATE_ID",
-          {
-            company: existingEntry.company,
-            date: existingEntry.date,
-            time: existingEntry.time || "",
-            saudaDetails,
-          }
-        );
+        notificationDelivery = await sendSaudaUpdateSms({
+          company: existingEntry.company,
+          date: existingEntry.date,
+          time: existingEntry.time || "",
+          saudaDetails,
+        });
       } catch (messageError) {
-        console.error("Failed to send sauda template messages:", messageError);
-        notificationDelivery = { sent: 0, error: messageError.message };
+        console.error("Failed to send sauda update SMS:", messageError);
+        notificationDelivery = {
+          sent: messageError.delivered || 0,
+          error: messageError.message,
+        };
       }
     }
 
-    // Send bid notifications to registered users with saved hfconnect IDs.
+    // Send bid notifications to registered users with valid mobile numbers.
     let bidNotificationDelivery = null;
     let bidAcceptedNotificationDelivery = null;
-    if (shouldSendTemplateNotification) {
+    if (shouldSendSmsNotification) {
       try {
-        bidNotificationDelivery = await sendSaudaBidTemplate(
+        bidNotificationDelivery = await sendSaudaBidSms(
           existingEntry.company,
           Object.values(notificationEntries).flat(),
         );
       } catch (bidError) {
-        console.error("Failed to send sauda bid messages:", bidError);
-        bidNotificationDelivery = { sent: 0, error: bidError.message };
+        console.error("Failed to send sauda bid SMS:", bidError);
+        bidNotificationDelivery = {
+          sent: bidError.delivered || 0,
+          error: bidError.message,
+        };
       }
 
       try {
-        bidAcceptedNotificationDelivery = await sendSaudaBidAcceptedTemplate(
+        bidAcceptedNotificationDelivery = await sendSaudaBidAcceptedSms(
           existingEntry.company,
           Object.values(notificationEntries).flat(),
           existingEntry.mobile,
         );
       } catch (bidAcceptedError) {
         console.error(
-          "Failed to send accepted sauda bid messages:",
+          "Failed to send accepted sauda bid SMS:",
           bidAcceptedError,
         );
         bidAcceptedNotificationDelivery = {
-          sent: 0,
+          sent: bidAcceptedError.delivered || 0,
           error: bidAcceptedError.message,
         };
       }

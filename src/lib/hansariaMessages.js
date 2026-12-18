@@ -2,81 +2,6 @@ import User from "@/models/User";
 import mongoose from "mongoose";
 
 const MESSAGE_ENDPOINT = "/api/v1/messages/send";
-const BULK_MESSAGE_ENDPOINT = "/api/v1/messages/bulk";
-const MAX_BULK_RECIPIENTS = 1000;
-
-const sendBulkTemplateMessages = async (
-  endpoint,
-  apiKey,
-  templateName,
-  recipients,
-) => {
-  let sent = 0;
-  const jobs = [];
-
-  for (
-    let offset = 0;
-    offset < recipients.length;
-    offset += MAX_BULK_RECIPIENTS
-  ) {
-    const batch = recipients.slice(offset, offset + MAX_BULK_RECIPIENTS);
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ templateName, recipients: batch }),
-        signal: AbortSignal.timeout(15000),
-      });
-
-      let result;
-      try {
-        result = await response.json();
-      } catch (error) {
-        if (response.ok) {
-          throw new Error("Message API returned an invalid JSON response", {
-            cause: error,
-          });
-        }
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          result?.error ||
-            `Message API request failed with HTTP ${response.status}`,
-        );
-      }
-
-      const job = {
-        jobId: result?.jobId,
-        statusUrl: result?.statusUrl,
-        recipients: batch.length,
-      };
-      jobs.push(job);
-      sent += batch.length;
-    } catch (error) {
-      const delivered = sent;
-      const wrappedError = new Error(
-        delivered
-          ? `Bulk message batch failed after ${delivered} recipients: ${error.message}`
-          : error.message,
-        { cause: error },
-      );
-      wrappedError.delivered = delivered;
-      throw wrappedError;
-    }
-  }
-
-  return {
-    sent,
-    jobs,
-    ...(jobs.length === 1
-      ? { jobId: jobs[0].jobId, statusUrl: jobs[0].statusUrl }
-      : {}),
-  };
-};
 
 const getConfiguration = (templateIdEnv) => {
   const names = [
@@ -243,68 +168,6 @@ export const sendTemplateToRegisteredUsers = async (
   return { ...result, skipped: users.length - recipients.length };
 };
 
-const getBulkConfiguration = () => {
-  const names = ["HANSARIA_API_BASE_URL", "HANSARIA_API_KEY"];
-  const config = Object.fromEntries(
-    names.map((name) => [name, process.env[name]?.trim()])
-  );
-  const missing = names.filter((name) => !config[name]);
-
-  if (missing.length > 0) {
-    throw new Error(`Missing message API configuration: ${missing.join(", ")}`);
-  }
-
-  let baseUrl;
-  try {
-    baseUrl = new URL(config.HANSARIA_API_BASE_URL);
-  } catch {
-    throw new Error("HANSARIA_API_BASE_URL must be a valid HTTPS URL");
-  }
-
-  if (baseUrl.protocol !== "https:") {
-    throw new Error("HANSARIA_API_BASE_URL must use HTTPS");
-  }
-
-  return {
-    baseUrl: baseUrl.toString().replace(/\/$/, ""),
-    apiKey: config.HANSARIA_API_KEY,
-  };
-};
-
-const getTemplateMessageConfiguration = () => {
-  const names = ["HANSARIA_API_URL", "HANSARIA_API_KEY"];
-  const config = Object.fromEntries(
-    names.map((name) => [name, process.env[name]?.trim()])
-  );
-  const missing = names.filter((name) => !config[name]);
-
-  if (missing.length > 0) {
-    throw new Error(`Missing message API configuration: ${missing.join(", ")}`);
-  }
-
-  let endpoint;
-  try {
-    endpoint = new URL(config.HANSARIA_API_URL);
-  } catch {
-    throw new Error("HANSARIA_API_URL must be a valid HTTPS URL");
-  }
-
-  if (endpoint.protocol !== "https:") {
-    throw new Error("HANSARIA_API_URL must use HTTPS");
-  }
-
-  const sendPath = endpoint.pathname.replace(/\/+$/, "");
-  if (!sendPath.endsWith("/messages/send")) {
-    throw new Error("HANSARIA_API_URL must end with /messages/send");
-  }
-
-  endpoint.pathname = sendPath.replace(/\/messages\/send$/, "/messages/bulk");
-  endpoint.search = "";
-  endpoint.hash = "";
-
-  return { endpoint: endpoint.toString(), apiKey: config.HANSARIA_API_KEY };
-};
-
 const getRegisteredMobileRecipients = async () => {
   const users = await User.find({
     mobile: { $exists: true, $ne: null },
@@ -326,168 +189,173 @@ const getRegisteredMobileRecipients = async () => {
   ];
 };
 
-const sendTemplateMessagesToEmployeeMobiles = async (
-  entries,
-  templateName,
-  getVariables
-) => {
-  const list = Array.isArray(entries) ? entries : [];
-  if (list.length === 0) return { sent: 0 };
+const SMS_ENDPOINT = "https://hfconnect.in/api/v1/messages/send";
+const SMS_BATCH_SIZE = 10;
 
-  const recipients = await getRegisteredMobileRecipients();
-  if (recipients.length === 0) {
-    throw new Error("No registered recipients with valid mobile numbers found");
-  }
-
-  const config = getTemplateMessageConfiguration();
-  const jobs = [];
-  let sent = 0;
-
-  for (const entry of list) {
-    const variables = getVariables(entry);
-    for (
-      let offset = 0;
-      offset < recipients.length;
-      offset += MAX_BULK_RECIPIENTS
-    ) {
-      const batch = recipients
-        .slice(offset, offset + MAX_BULK_RECIPIENTS)
-        .map((toUserId) => ({
-          toUserId,
-          language: "en",
-          variables,
-        }));
-      let result;
-      try {
-        result = await sendBulkTemplateMessages(
-          config.endpoint,
-          config.apiKey,
-          templateName,
-          batch,
-        );
-      } catch (error) {
-        console.error("Failed to queue bulk SMS for registered users:", {
-          templateName,
-          recipients: batch.length,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        throw error;
-      }
-
-      console.info("Bulk SMS queued for registered users:", {
-        templateName,
-        recipients: result.sent,
-        jobs: result.jobs.length,
-        jobIds: result.jobs.map((job) => job.jobId).filter(Boolean),
-      });
-      sent += result.sent;
-      jobs.push(...result.jobs);
-    }
+const getSmsConfiguration = () => {
+  const apiKey = process.env.HANSARIA_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error("Missing message API configuration: HANSARIA_API_KEY");
   }
 
   return {
-    sent,
-    jobs,
-    ...(jobs.length === 1
-      ? { jobId: jobs[0].jobId, statusUrl: jobs[0].statusUrl }
-      : {}),
+    apiKey,
+    senderUserId: process.env.HANSARIA_SENDER_USER_ID?.trim(),
   };
 };
 
-export const sendTemplateToRegisteredEmployeeMobiles = (
-  variables,
-  templateName =
-    process.env.HANSARIA_TEMPLATE_NAME ||
-    process.env.HANSARIA_SAUDA_BID_TEMPLATE ||
-    "hansaria_new_bid"
-) =>
-  sendTemplateMessagesToEmployeeMobiles(
-    [variables],
-    templateName,
-    (entry) => entry
+const sendSmsToRecipients = async (recipients, text) => {
+  const message = String(text || "").trim();
+  if (!message) throw new Error("SMS text is required");
+  if (recipients.length === 0) return { sent: 0 };
+
+  const config = getSmsConfiguration();
+  let sent = 0;
+
+  for (let offset = 0; offset < recipients.length; offset += SMS_BATCH_SIZE) {
+    const batch = recipients.slice(offset, offset + SMS_BATCH_SIZE);
+    const results = await Promise.all(
+      batch.map(async (toUserId) => {
+        try {
+          const response = await fetch(SMS_ENDPOINT, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${config.apiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              toUserId,
+              text: message,
+              ...(config.senderUserId
+                ? { fromUserId: config.senderUserId }
+                : {}),
+            }),
+            signal: AbortSignal.timeout(15000),
+          });
+
+          let result;
+          try {
+            result = await response.json();
+          } catch (error) {
+            if (response.ok) {
+              throw new Error("Message API returned an invalid JSON response", {
+                cause: error,
+              });
+            }
+          }
+
+          if (!response.ok) {
+            throw new Error(
+              result?.error ||
+                `SMS request failed with HTTP ${response.status}`,
+            );
+          }
+
+          return { error: null };
+        } catch (error) {
+          return { error };
+        }
+      }),
+    );
+
+    const failures = results.filter((result) => result.error);
+    sent += results.length - failures.length;
+    if (failures.length > 0) {
+      const firstError = failures[0].error;
+      const wrappedError = new Error(
+        `Bulk SMS batch failed after ${sent} recipients; ${failures.length} in the current batch failed: ${firstError.message}`,
+        { cause: firstError },
+      );
+      wrappedError.delivered = sent;
+      throw wrappedError;
+    }
+  }
+
+  return { sent };
+};
+
+const sendSmsToRegisteredEmployees = async (text) => {
+  const recipients = await getRegisteredMobileRecipients();
+  return sendSmsToRecipients(recipients, text);
+};
+
+const formatSmsValue = (value) => String(value ?? "").trim();
+
+export const sendRateUpdateSms = (rate) => {
+  const lines = [
+    "Rate update",
+    `Commodity: ${formatSmsValue(rate.commodity)}`,
+    `Company: ${formatSmsValue(rate.group)}`,
+    `Location: ${formatSmsValue(rate.origin)}`,
+    `Rate: ${formatSmsValue(rate.rate)}`,
+  ];
+  if (formatSmsValue(rate.quantity)) {
+    lines.push(`Quantity: ${formatSmsValue(rate.quantity)}`);
+  }
+  if (formatSmsValue(rate.endTime)) {
+    lines.push(`Updated: ${formatSmsValue(rate.endTime)}`);
+  }
+  return sendSmsToRegisteredEmployees(lines.join("\n"));
+};
+
+export const sendSaudaUpdateSms = ({
+  company,
+  date,
+  time,
+  saudaDetails,
+}) =>
+  sendSmsToRegisteredEmployees(
+    [
+      `Sauda update: ${formatSmsValue(company)}`,
+      `Date: ${formatSmsValue(date)}${time ? ` ${formatSmsValue(time)}` : ""}`,
+      formatSmsValue(saudaDetails),
+    ].join("\n"),
   );
 
-const sendSaudaBulkTemplate = async (entries, templateName, getVariables) => {
+const sendSaudaEntrySms = async (
+  company,
+  entries,
+  { accepted = false, sellerMobile = "" } = {},
+) => {
   const list = Array.isArray(entries) ? entries : [];
   if (list.length === 0) return { sent: 0 };
 
   const recipients = await getRegisteredMobileRecipients();
   if (recipients.length === 0) return { sent: 0 };
 
-  const config = getBulkConfiguration();
   let sent = 0;
-  const errors = [];
-  const jobs = [];
-
   for (const entry of list) {
-    const variables = getVariables(entry);
+    const lines = [
+      accepted ? "Sauda bid accepted" : "New Sauda bid",
+      `Company: ${formatSmsValue(company)}`,
+      `Commodity: ${formatSmsValue(entry.commodity)}`,
+      `Location: ${formatSmsValue(entry.unit)}`,
+      `Quantity: ${formatSmsValue(entry.tons)}`,
+      `Rate: ${formatSmsValue(entry.finalRate)}`,
+      `Seller: ${formatSmsValue(entry.sellerCompany || entry.sellerName)}`,
+      `Delivery: ${formatSmsValue(entry.deliveryDate)}`,
+    ];
+    if (accepted && sellerMobile) {
+      lines.push(`Seller mobile: ${formatSmsValue(sellerMobile)}`);
+    }
+    if (accepted && entry.others) {
+      lines.push(`Notes: ${formatSmsValue(entry.others)}`);
+    }
 
     try {
-      for (
-        let offset = 0;
-        offset < recipients.length;
-        offset += MAX_BULK_RECIPIENTS
-      ) {
-        const batch = recipients
-          .slice(offset, offset + MAX_BULK_RECIPIENTS)
-          .map((toUserId) => ({
-            toUserId,
-            language: "en",
-            variables,
-          }));
-        const result = await sendBulkTemplateMessages(
-          `${config.baseUrl}${BULK_MESSAGE_ENDPOINT}`,
-          config.apiKey,
-          templateName,
-          batch,
-        );
-        sent += result.sent;
-        jobs.push(...result.jobs);
-      }
+      const result = await sendSmsToRecipients(recipients, lines.join("\n"));
+      sent += result.sent;
     } catch (error) {
-      sent += error.delivered || 0;
-      errors.push(error.message);
+      error.delivered = (error.delivered || 0) + sent;
+      throw error;
     }
   }
 
-  return errors.length > 0
-    ? { sent, jobs, error: errors.join("; ") }
-    : { sent, jobs };
+  return { sent };
 };
 
-export const sendSaudaBidTemplate = (
-  company,
-  entries,
-  templateName =
-    process.env.HANSARIA_TEMPLATE_NAME ||
-    process.env.HANSARIA_SAUDA_BID_TEMPLATE ||
-    "hansaria_new_bid"
-) =>
-  sendTemplateMessagesToEmployeeMobiles(entries, templateName, (entry) => ({
-    commodity: entry.commodity || "",
-    group: company || "",
-    consignee: entry.sellerName || "",
-    origin: entry.unit || "",
-    quantity: String(entry.tons ?? ""),
-    rate: String(entry.finalRate ?? ""),
-    endTime: entry.deliveryDate || "",
-  }));
+export const sendSaudaBidSms = (company, entries) =>
+  sendSaudaEntrySms(company, entries);
 
-export const sendSaudaBidAcceptedTemplate = (
-  company,
-  entries,
-  sellerMobile,
-  templateName =
-    process.env.HANSARIA_SAUDA_BID_ACCEPTED_TEMPLATE ||
-    "hansaria_bid_accepted"
-) =>
-  sendSaudaBulkTemplate(entries, templateName, (entry) => ({
-    commodity: entry.commodity || "",
-    group: company || "",
-    origin: entry.unit || "",
-    consignee: entry.sellerName || "",
-    quantity: String(entry.tons ?? ""),
-    rate: String(entry.finalRate ?? ""),
-    sellerMobile: String(sellerMobile || ""),
-    notes: entry.others || "",
-  }));
+export const sendSaudaBidAcceptedSms = (company, entries, sellerMobile) =>
+  sendSaudaEntrySms(company, entries, { accepted: true, sellerMobile });

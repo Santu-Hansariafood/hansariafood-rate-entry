@@ -7,7 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { sendEmail } from "@/lib/email/sendEmail";
 import { generateDeletedSaudaEmailTemplate } from "@/lib/email/templates/deletedSaudaTemplate";
 import { emitNotification } from "@/lib/socket";
-import { sendTemplateToRegisteredUsers } from "@/lib/hansariaMessages";
+import { sendSaudaUpdateSms } from "@/lib/hansariaMessages";
 import { validationPatterns } from "@/utils/validationPatterns/validationPatterns";
 import { rateLimitGuard } from "@/lib/apiUtils";
 
@@ -151,13 +151,10 @@ export async function POST(req) {
 
     after(async () => {
       try {
-        await sendTemplateToRegisteredUsers(
-          "HANSARIA_SAUDA_TEMPLATE_ID",
-          notificationPayload
-        );
+        await sendSaudaUpdateSms(notificationPayload);
       } catch (messageError) {
         console.error(
-          "Failed to send deleted sauda template messages:",
+          "Failed to send deleted sauda SMS:",
           messageError
         );
       }
