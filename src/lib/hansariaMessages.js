@@ -259,7 +259,14 @@ const sendSmsToRecipients = async (recipients, text) => {
     );
 
     const failures = results.filter((result) => result.error);
-    sent += results.length - failures.length;
+    const accepted = results.length - failures.length;
+    sent += accepted;
+    console.info("Hansaria SMS API batch result:", {
+      requested: batch.length,
+      accepted,
+      failed: failures.length,
+    });
+
     if (failures.length > 0) {
       const firstError = failures[0].error;
       const wrappedError = new Error(
