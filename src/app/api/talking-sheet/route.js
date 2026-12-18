@@ -26,6 +26,40 @@ const getMobileNumber = (mobile) => {
 const unauthorized = () =>
   NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+let talkingSheetIndexMigration;
+
+const ensureTalkingSheetIndexes = async () => {
+  if (!talkingSheetIndexMigration) {
+    talkingSheetIndexMigration = (async () => {
+      const indexes = await TalkingSheet.collection.indexes();
+      const legacyIndex = indexes.find(
+        (index) =>
+          index.key.date === 1 &&
+          index.key.mobile === 1 &&
+          Object.keys(index.key).length === 2,
+      );
+
+      if (legacyIndex) {
+        try {
+          await TalkingSheet.collection.dropIndex(legacyIndex.name);
+        } catch (error) {
+          if (error.codeName !== "IndexNotFound") throw error;
+        }
+      }
+
+      await TalkingSheet.collection.createIndex(
+        { date: 1, mobile: 1, companyId: 1, location: 1, commodity: 1 },
+        { unique: true },
+      );
+    })().catch((error) => {
+      talkingSheetIndexMigration = null;
+      throw error;
+    });
+  }
+
+  await talkingSheetIndexMigration;
+};
+
 export async function GET(req) {
   const limited = rateLimitGuard(req, "read");
   if (limited) return limited;
@@ -36,7 +70,7 @@ export async function GET(req) {
     const date = getTodayDate();
     const entries = await TalkingSheet.find({ date })
       .sort({ updatedAt: -1 })
-      .select("mobile employeeName company location commodity updatedAt")
+      .select("mobile employeeName companyId company location commodity updatedAt")
       .lean();
 
     return NextResponse.json({ date, entries }, { status: 200 });
@@ -80,6 +114,7 @@ export async function PUT(req) {
     }
 
     await connectDB();
+    await ensureTalkingSheetIndexes();
     const mobile = String(mobileNumber);
     const [user, assignments, company] = await Promise.all([
       User.findOne({ mobile: mobileNumber }).select("name").lean(),
@@ -111,14 +146,17 @@ export async function PUT(req) {
     }
 
     const entry = await TalkingSheet.findOneAndUpdate(
-      { date: getTodayDate(), mobile },
+      {
+        date: getTodayDate(),
+        mobile,
+        companyId: company._id,
+        location,
+        commodity,
+      },
       {
         $set: {
           employeeName: user.name,
-          companyId: company._id,
           company: company.name,
-          location,
-          commodity,
         },
       },
       { new: true, upsert: true, runValidators: true },
@@ -142,18 +180,27 @@ export async function DELETE(req) {
   try {
     const body = await req.json().catch(() => null);
     const mobileNumber = getMobileNumber(body?.mobile);
+    const entryId = body?.entryId;
     if (!mobileNumber) {
       return NextResponse.json(
         { error: "A valid employee mobile number is required" },
         { status: 400 },
       );
     }
+    if (entryId && !mongoose.isValidObjectId(entryId)) {
+      return NextResponse.json(
+        { error: "A valid talking sheet entry ID is required" },
+        { status: 400 },
+      );
+    }
 
     await connectDB();
-    await TalkingSheet.deleteOne({
+    const filter = {
       date: getTodayDate(),
       mobile: String(mobileNumber),
-    });
+    };
+    if (entryId) filter._id = entryId;
+    await TalkingSheet.deleteOne(filter);
 
     return NextResponse.json(
       { message: "Talking sheet entry cleared", date: getTodayDate() },

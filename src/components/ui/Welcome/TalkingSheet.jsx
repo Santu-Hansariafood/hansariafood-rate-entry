@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Loader2, MessageSquareText, RotateCcw } from "lucide-react";
+import { Check, Loader2, MessageSquareText, Trash2 } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 
 const getTodayDate = () =>
@@ -85,8 +85,14 @@ export default function TalkingSheet({
     if (!commodities.includes(commodity)) setCommodity(commodities[0] || "");
   }, [commodity, commodities]);
 
-  const ownEntry = entries.find(
+  const ownEntries = entries.filter(
     (entry) => String(entry.mobile) === String(mobile),
+  );
+  const selectedEntry = ownEntries.find(
+    (entry) =>
+      String(entry.companyId) === String(companyId) &&
+      entry.location === location &&
+      entry.commodity === commodity,
   );
 
   const handleSave = async (event) => {
@@ -110,13 +116,15 @@ export default function TalkingSheet({
     }
   };
 
-  const handleClear = async () => {
+  const handleClear = async (entryId) => {
     setSaving(true);
     try {
-      await axiosInstance.delete("/talking-sheet", { data: { mobile } });
+      await axiosInstance.delete("/talking-sheet", {
+        data: { mobile, entryId },
+      });
       setEntries((currentEntries) =>
         currentEntries.filter(
-          (entry) => String(entry.mobile) !== String(mobile),
+          (entry) => entry._id !== entryId,
         ),
       );
       setError("");
@@ -223,20 +231,8 @@ export default function TalkingSheet({
             ) : (
               <Check size={16} />
             )}
-            {ownEntry ? "Update status" : "Mark as talking"}
+            {selectedEntry ? "Update status" : "Add selection"}
           </button>
-          {ownEntry && (
-            <button
-              type="button"
-              onClick={handleClear}
-              disabled={saving}
-              aria-label="Clear my talking status"
-              title="Clear my status for today"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-600 transition hover:border-red-300 hover:text-red-600 disabled:opacity-50 dark:border-white/15 dark:text-slate-300"
-            >
-              <RotateCcw size={16} />
-            </button>
-          )}
         </div>
       </form>
 
@@ -268,18 +264,32 @@ export default function TalkingSheet({
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {entries.map((entry) => (
               <article
-                key={`${entry.mobile}-${entry.updatedAt}`}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.03]"
+                key={entry._id}
+                className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.03]"
               >
-                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                  {entry.employeeName}
-                </p>
-                <p className="mt-1 truncate text-sm text-indigo-700 dark:text-indigo-300">
-                  {entry.company} - {entry.location}
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Commodity: {entry.commodity}
-                </p>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                    {entry.employeeName}
+                  </p>
+                  <p className="mt-1 truncate text-sm text-indigo-700 dark:text-indigo-300">
+                    {entry.company} - {entry.location}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Commodity: {entry.commodity}
+                  </p>
+                </div>
+                {String(entry.mobile) === String(mobile) && (
+                  <button
+                    type="button"
+                    onClick={() => handleClear(entry._id)}
+                    disabled={saving}
+                    aria-label={`Remove your ${entry.company} ${entry.location} talking status`}
+                    title="Remove this selection"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-red-500/10 dark:hover:text-red-300"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                )}
               </article>
             ))}
           </div>

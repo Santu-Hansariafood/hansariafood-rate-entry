@@ -17,7 +17,10 @@ const talkingSheetSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-talkingSheetSchema.index({ date: 1, mobile: 1 }, { unique: true });
+talkingSheetSchema.index(
+  { date: 1, mobile: 1, companyId: 1, location: 1, commodity: 1 },
+  { unique: true },
+);
 
 export default mongoose.models.TalkingSheet ||
   mongoose.model("TalkingSheet", talkingSheetSchema);
