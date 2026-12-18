@@ -2,6 +2,7 @@
 
 import {
   AlertCircle,
+  ArrowLeft,
   CalendarDays,
   CheckCircle2,
   ClipboardList,
@@ -259,27 +260,43 @@ export default function RateTakenSection() {
                       </span>
                     </div>
                     <div className="mb-3 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedGroupId("")}
-                        aria-pressed={!selectedGroup}
-                        className={categoryChipClass(!selectedGroup)}
-                      >
-                        All companies
-                      </button>
-                      {groups.map((group) => (
-                        <button
-                          key={group._id}
-                          type="button"
-                          onClick={() => setSelectedGroupId(group._id)}
-                          aria-pressed={selectedGroupId === group._id}
-                          className={categoryChipClass(
-                            selectedGroupId === group._id
-                          )}
-                        >
-                          {group.name}
-                        </button>
-                      ))}
+                      {selectedGroup ? (
+                        <>
+                          <span className={categoryChipClass(true)}>
+                            {selectedGroup.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedGroupId("")}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-indigo-500/40 dark:hover:text-indigo-300"
+                          >
+                            <ArrowLeft size={13} />
+                            Back to groups
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedGroupId("")}
+                            aria-pressed
+                            className={categoryChipClass(true)}
+                          >
+                            All companies
+                          </button>
+                          {groups.map((group) => (
+                            <button
+                              key={group._id}
+                              type="button"
+                              onClick={() => setSelectedGroupId(group._id)}
+                              aria-pressed={false}
+                              className={categoryChipClass(false)}
+                            >
+                              {group.name}
+                            </button>
+                          ))}
+                        </>
+                      )}
                       {loadingGroups && (
                         <Loader2
                           size={14}
