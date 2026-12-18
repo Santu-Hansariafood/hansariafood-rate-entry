@@ -50,6 +50,25 @@ export default function TalkingSheet({
       ),
     [selectableCompanies],
   );
+  const ownEntries = useMemo(
+    () => entries.filter((entry) => String(entry.mobile) === String(mobile)),
+    [entries, mobile],
+  );
+  const reportedLocations = useMemo(
+    () =>
+      new Set(
+        ownEntries.map((entry) =>
+          JSON.stringify([String(entry.companyId), entry.location]),
+        ),
+      ),
+    [ownEntries],
+  );
+  const availableAssignedLocations = assignedLocations.filter(
+    (item) =>
+      !reportedLocations.has(
+        JSON.stringify([item.companyId, item.location]),
+      ),
+  );
 
   const fetchSheet = useCallback(async () => {
     setLoading(true);
@@ -115,12 +134,18 @@ export default function TalkingSheet({
     setSaving(true);
     setError("");
     try {
-      await axiosInstance.put("/talking-sheet", {
+      const { data } = await axiosInstance.put("/talking-sheet", {
         mobile,
         companyId: item.companyId,
         location: item.location,
         commodity: selectedCommodity,
       });
+      if (data?.entry) {
+        setEntries((currentEntries) => [
+          data.entry,
+          ...currentEntries.filter((entry) => entry._id !== data.entry._id),
+        ]);
+      }
       await fetchSheet();
     } catch (saveError) {
       console.error("Failed to save talking sheet entry:", saveError);
@@ -196,13 +221,13 @@ export default function TalkingSheet({
           <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
             Click an assigned company/location to add it to today&apos;s list
           </p>
-          {assignedLocations.length ? (
+          {availableAssignedLocations.length ? (
             <div
               role="group"
               aria-label="Select an assigned company and location"
               className="grid max-h-56 gap-2 overflow-y-auto rounded-lg border border-slate-200 p-2 sm:grid-cols-2 dark:border-white/10"
             >
-              {assignedLocations.map((item) => {
+              {availableAssignedLocations.map((item) => {
                 const isSelected =
                   item.companyId === String(companyId) &&
                   item.location === location;
@@ -233,7 +258,9 @@ export default function TalkingSheet({
             </div>
           ) : (
             <p className="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
-              No assigned company locations are available for your status.
+              {assignedLocations.length
+                ? "All your assigned company/location selections are on today's list."
+                : "No assigned company locations are available for your status."}
             </p>
           )}
         </div>
