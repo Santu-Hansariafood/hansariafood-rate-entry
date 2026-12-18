@@ -68,7 +68,7 @@ export default function RateTakenSection() {
     ? pendingCompanies.filter((company) =>
         selectedGroupCompanyNames.has(company.name.trim().toLocaleLowerCase())
       )
-    : pendingCompanies;
+    : [];
 
   return (
     <Suspense fallback={<Loading />}>
@@ -256,7 +256,9 @@ export default function RateTakenSection() {
                         Rates to Take
                       </h3>
                       <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-600 dark:bg-sky-500/10 dark:text-sky-300">
-                        {visiblePendingCompanies.length}
+                        {selectedGroup
+                          ? visiblePendingCompanies.length
+                          : pendingCount}
                       </span>
                     </div>
                     <div className="mb-3 flex flex-wrap gap-2">
@@ -275,27 +277,17 @@ export default function RateTakenSection() {
                           </button>
                         </>
                       ) : (
-                        <>
+                        groups.map((group) => (
                           <button
+                            key={group._id}
                             type="button"
-                            onClick={() => setSelectedGroupId("")}
-                            aria-pressed
-                            className={categoryChipClass(true)}
+                            onClick={() => setSelectedGroupId(group._id)}
+                            aria-pressed={false}
+                            className={categoryChipClass(false)}
                           >
-                            All companies
+                            {group.name}
                           </button>
-                          {groups.map((group) => (
-                            <button
-                              key={group._id}
-                              type="button"
-                              onClick={() => setSelectedGroupId(group._id)}
-                              aria-pressed={false}
-                              className={categoryChipClass(false)}
-                            >
-                              {group.name}
-                            </button>
-                          ))}
-                        </>
+                        ))
                       )}
                       {loadingGroups && (
                         <Loader2
@@ -347,7 +339,7 @@ export default function RateTakenSection() {
                       <p className="text-sm text-slate-400 dark:text-slate-500">
                         {selectedGroup
                           ? `No companies in ${selectedGroup.name} are waiting for rates.`
-                          : "All companies are marked as taken."}
+                          : "Select a group to view its companies."}
                       </p>
                     )}
                   </div>
