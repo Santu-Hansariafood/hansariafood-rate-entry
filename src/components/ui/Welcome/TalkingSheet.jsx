@@ -38,6 +38,17 @@ export default function TalkingSheet({
   );
   const locations = selectedCompany?.locations || [];
   const commodities = selectedCompany?.companyId?.commodities || [];
+  const assignedLocations = useMemo(
+    () =>
+      selectableCompanies.flatMap((assignment) =>
+        assignment.locations.map((assignedLocation) => ({
+          companyId: String(assignment.companyId._id),
+          companyName: assignment.companyId.name,
+          location: assignedLocation,
+        })),
+      ),
+    [selectableCompanies],
+  );
 
   const fetchSheet = useCallback(async () => {
     setLoading(true);
@@ -161,86 +172,93 @@ export default function TalkingSheet({
 
       <form
         onSubmit={handleSave}
-        className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="mt-5 space-y-4"
       >
-        <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-          Company
-          <select
-            value={companyId}
-            onChange={(event) => setCompanyId(event.target.value)}
-            disabled={!selectableCompanies.length || saving}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-gray-800"
-          >
-            {selectableCompanies.map((assignment) => (
-              <option
-                key={assignment.companyId._id}
-                value={assignment.companyId._id}
-              >
-                {assignment.companyId.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div>
+          <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Assigned companies &amp; locations
+          </p>
+          {assignedLocations.length ? (
+            <div
+              role="group"
+              aria-label="Select an assigned company and location"
+              className="grid max-h-56 gap-2 overflow-y-auto rounded-lg border border-slate-200 p-2 sm:grid-cols-2 dark:border-white/10"
+            >
+              {assignedLocations.map((item) => {
+                const isSelected =
+                  item.companyId === String(companyId) &&
+                  item.location === location;
+                return (
+                  <button
+                    key={`${item.companyId}-${item.location}`}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setCompanyId(item.companyId);
+                      setLocation(item.location);
+                    }}
+                    disabled={saving}
+                    className={`flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm transition ${
+                      isSelected
+                        ? "border-indigo-500 bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 dark:border-white/10 dark:bg-gray-800 dark:text-slate-200"
+                    }`}
+                  >
+                    <span className="min-w-0 truncate">
+                      {item.companyName} - {item.location}
+                    </span>
+                    {isSelected && <Check size={16} className="shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
+              No assigned company locations are available for your status.
+            </p>
+          )}
+        </div>
 
-        <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-          Location
-          <select
-            value={location}
-            onChange={(event) => setLocation(event.target.value)}
-            disabled={!locations.length || saving}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-gray-800"
-          >
-            {locations.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Commodity
+            <select
+              value={commodity}
+              onChange={(event) => setCommodity(event.target.value)}
+              disabled={!commodities.length || saving}
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-gray-800"
+            >
+              {commodities.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-          Commodity
-          <select
-            value={commodity}
-            onChange={(event) => setCommodity(event.target.value)}
-            disabled={!commodities.length || saving}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-gray-800"
-          >
-            {commodities.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="flex items-end gap-2">
-          <button
-            type="submit"
-            disabled={
-              saving ||
-              !mobile ||
-              !selectedCompany ||
-              !location ||
-              !commodity
-            }
-            className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {saving ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Check size={16} />
-            )}
-            {selectedEntry ? "Update status" : "Add selection"}
-          </button>
+          <div className="flex items-end gap-2">
+            <button
+              type="submit"
+              disabled={
+                saving ||
+                !mobile ||
+                !selectedCompany ||
+                !location ||
+                !commodity
+              }
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Check size={16} />
+              )}
+              {selectedEntry ? "Update status" : "Add selection"}
+            </button>
+          </div>
         </div>
       </form>
 
-      {!selectableCompanies.length && (
-        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-          No assigned company locations are available for your status.
-        </p>
-      )}
       {!commodities.length && selectableCompanies.length > 0 && (
         <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">
           The selected company has no commodities available.
