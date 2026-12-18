@@ -26,7 +26,7 @@ const EditUserPopup = dynamic(() =>
 
 export default function RegisterList() {
   const { users, fetchUsers, loadingUsers } = useUsers();
-  const { companies, loadingCompanies } = useCompanies();
+  const { companies, loadingCompanies, companiesError } = useCompanies();
   const [viewingUser, setViewingUser] = useState(null);
   const [viewingCompanies, setViewingCompanies] = useState([]);
   const [viewOpen, setViewOpen] = useState(false);
@@ -68,6 +68,8 @@ export default function RegisterList() {
   const registerActions = useRegisterActions({
     companies,
     fetchUsers,
+    loadingCompanies,
+    companiesError,
   });
 
   const {

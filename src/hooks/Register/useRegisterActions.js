@@ -4,9 +4,14 @@ import { useState } from "react";
 import { toast } from "@/utils/toast/toast";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 
-export default function useRegisterActions({ companies, fetchUsers }) {
+export default function useRegisterActions({
+  companies,
+  fetchUsers,
+  loadingCompanies,
+  companiesError,
+}) {
   const [selectedCompanies, setSelectedCompanies] = useState([]);
-  const [selectedLocations, setSelectedLocations] = useState([]);
+  const [selectedLocations, setSelectedLocations] = useState({});
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
@@ -14,6 +19,14 @@ export default function useRegisterActions({ companies, fetchUsers }) {
   const handleOpenPopup = async (user) => {
     if (!user?.mobile) {
       toast.error("Invalid user data");
+      return;
+    }
+    if (loadingCompanies) {
+      toast.error("Company options are still loading. Please try again.");
+      return;
+    }
+    if (companiesError) {
+      toast.error("Company options could not be loaded. Please try again.");
       return;
     }
 
@@ -24,24 +37,44 @@ export default function useRegisterActions({ companies, fetchUsers }) {
       );
 
       if (Array.isArray(res.data?.companies) && res.data.companies.length > 0) {
-        const preselectedCompanies = res.data.companies
-          .filter((c) => c?.companyId?._id)
-          .map((c) => c.companyId._id);
+        const preselectedCompanies = res.data.companies.filter(
+          (assignment) =>
+            assignment?.companyId?._id &&
+            companies.some(
+              (company) =>
+                company._id === String(assignment.companyId._id),
+            ),
+        );
 
-        const preselectedLocations = res.data.companies
-          .filter((c) => Array.isArray(c?.locations))
-          .flatMap((c) => c.locations);
-
-        setSelectedCompanies(preselectedCompanies);
-        setSelectedLocations(preselectedLocations);
+        setSelectedCompanies(
+          preselectedCompanies.map((assignment) =>
+            String(assignment.companyId._id),
+          ),
+        );
+        setSelectedLocations(
+          Object.fromEntries(
+            preselectedCompanies.map((assignment) => [
+              String(assignment.companyId._id),
+              Array.isArray(assignment.locations) ? assignment.locations : [],
+            ]),
+          ),
+        );
       } else {
         setSelectedCompanies([]);
-        setSelectedLocations([]);
+        setSelectedLocations({});
       }
     } catch (err) {
-      console.error("Error loading preselected companies:", err);
-      setSelectedCompanies([]);
-      setSelectedLocations([]);
+      if (err.response?.status === 404) {
+        setSelectedCompanies([]);
+        setSelectedLocations({});
+      } else {
+        console.error("Error loading preselected companies:", err);
+        toast.error(
+          err.response?.data?.error || "Failed to load existing assignments",
+        );
+        setSelectedUser(null);
+        return;
+      }
     }
     setOpen(true);
   };
@@ -49,7 +82,7 @@ export default function useRegisterActions({ companies, fetchUsers }) {
   const handleClosePopup = () => {
     setOpen(false);
     setSelectedCompanies([]);
-    setSelectedLocations([]);
+    setSelectedLocations({});
     setSelectedUser(null);
   };
 
@@ -61,65 +94,62 @@ export default function useRegisterActions({ companies, fetchUsers }) {
 
   const handleRemoveCompany = (companyId) => {
     setSelectedCompanies((prev) => prev.filter((id) => id !== companyId));
-    setSelectedLocations((prev) =>
-      prev.filter((loc) => {
-        const company = companies.find((c) => c._id === companyId);
-        return !company?.location.includes(loc);
-      })
-    );
+    setSelectedLocations((prev) => {
+      const next = { ...prev };
+      delete next[companyId];
+      return next;
+    });
   };
 
-  const handleLocationToggle = (location) => {
-    setSelectedLocations((prev) =>
-      prev.includes(location)
-        ? prev.filter((loc) => loc !== location)
-        : [...prev, location]
-    );
+  const handleLocationToggle = (companyId, location) => {
+    setSelectedLocations((prev) => {
+      const companyLocations = prev[companyId] || [];
+      return {
+        ...prev,
+        [companyId]: companyLocations.includes(location)
+          ? companyLocations.filter((item) => item !== location)
+          : [...companyLocations, location],
+      };
+    });
   };
 
   const handleSelectAllLocations = (companyId) => {
     const company = companies.find((c) => c._id === companyId);
     if (company) {
-      const allLocations = company.location;
-      const currentSelected = selectedLocations.filter(
-        (loc) => !allLocations.includes(loc)
-      );
-      setSelectedLocations([...currentSelected, ...allLocations]);
+      setSelectedLocations((prev) => ({
+        ...prev,
+        [companyId]: [...company.location],
+      }));
     }
   };
 
   const handleDeselectAllLocations = (companyId) => {
-    const company = companies.find((c) => c._id === companyId);
-    if (company) {
-      setSelectedLocations((prev) =>
-        prev.filter((loc) => !company.location.includes(loc))
-      );
-    }
+    setSelectedLocations((prev) => ({ ...prev, [companyId]: [] }));
   };
 
   const isAllLocationsSelected = (companyId) => {
     const company = companies.find((c) => c._id === companyId);
     if (!company) return false;
-    return company.location.every((loc) => selectedLocations.includes(loc));
+    const companyLocations = selectedLocations[companyId] || [];
+    return company.location.every((loc) => companyLocations.includes(loc));
   };
 
   const handleSave = async () => {
-    if (selectedCompanies.length > 0 && !selectedLocations.length) {
+    if (
+      selectedCompanies.some(
+        (companyId) => !(selectedLocations[companyId] || []).length,
+      )
+    ) {
       toast.error("Please select at least one location");
       return;
     }
 
     try {
       setSaving(true);
-      const companiesData = selectedCompanies.map((companyId) => {
-        const company = companies.find((c) => c._id === companyId);
-        return {
-          companyId,
-          locations: selectedLocations.filter((loc) =>
-            company?.location.includes(loc)
-          ),
-        };
-      });
+      const companiesData = selectedCompanies.map((companyId) => ({
+        companyId,
+        locations: selectedLocations[companyId] || [],
+      }));
 
       if (!companiesData.every((company) => company.locations.length > 0)) {
         toast.error("Each selected company must have at least one location");

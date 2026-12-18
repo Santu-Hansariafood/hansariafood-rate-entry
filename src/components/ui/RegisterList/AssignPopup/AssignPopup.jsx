@@ -2,9 +2,9 @@
 
 import Loading from "@/components/common/Loading/Loading";
 import { motion } from "framer-motion";
-import { X, Loader2, Check } from "lucide-react";
+import { X, Loader2, Check, Search } from "lucide-react";
 import dynamic from "next/dynamic";
-import { Suspense } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { toTitleCase } from "@/utils/formatName/formatName";
 
 const CompanyCard = dynamic(() =>
@@ -27,6 +27,15 @@ export default function AssignPopup({
   handleDeselectAllLocations,
   isAllLocationsSelected,
 }) {
+  const [search, setSearch] = useState("");
+  const filteredCompanies = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+    if (!normalizedSearch) return companies;
+    return companies.filter((company) =>
+      company.name?.toLowerCase().includes(normalizedSearch),
+    );
+  }, [companies, search]);
+
   return (
     <Suspense fallback={<Loading />}>
       <motion.div
@@ -56,21 +65,43 @@ export default function AssignPopup({
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
-            {companies.map((company) => (
-              <CompanyCard
-                key={company._id}
-                company={company}
-                selectedCompanies={selectedCompanies}
-                selectedLocations={selectedLocations}
-                handleCompanyChange={handleCompanyChange}
-                handleRemoveCompany={handleRemoveCompany}
-                handleLocationToggle={handleLocationToggle}
-                handleSelectAllLocations={handleSelectAllLocations}
-                handleDeselectAllLocations={handleDeselectAllLocations}
-                isAllLocationsSelected={isAllLocationsSelected}
+          <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+            <label className="relative mb-4 block">
+              <Search
+                size={18}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
               />
-            ))}
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search companies"
+                aria-label="Search companies"
+                className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+              />
+            </label>
+            <div className="space-y-4">
+              {filteredCompanies.map((company) => (
+                <CompanyCard
+                  key={company._id}
+                  company={company}
+                  selectedCompanies={selectedCompanies}
+                  selectedLocations={selectedLocations}
+                  handleCompanyChange={handleCompanyChange}
+                  handleRemoveCompany={handleRemoveCompany}
+                  handleLocationToggle={handleLocationToggle}
+                  handleSelectAllLocations={handleSelectAllLocations}
+                  handleDeselectAllLocations={handleDeselectAllLocations}
+                  isAllLocationsSelected={isAllLocationsSelected}
+                />
+              ))}
+              {!filteredCompanies.length && (
+                <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                  No companies match your search.
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-4 flex-shrink-0 bg-gray-50 dark:bg-gray-900/50">
