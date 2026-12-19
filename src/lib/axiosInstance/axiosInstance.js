@@ -31,7 +31,8 @@ const axiosInstance = axios.create({
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const resolveTimeout = (config) => {
-  if (config.timeout && config.timeout !== DEFAULT_TIMEOUT) return config.timeout;
+  if (config.timeout && config.timeout !== DEFAULT_TIMEOUT)
+    return config.timeout;
 
   const url = `${config.url || ""}${config.params ? "?" : ""}`;
   return SLOW_PATH_PATTERNS.some((pattern) => pattern.test(url))
@@ -88,7 +89,9 @@ axiosInstance.interceptors.response.use(
 const originalGet = axiosInstance.get.bind(axiosInstance);
 
 const buildGetKey = (url, params) => {
-  const sorted = params ? JSON.stringify(params, Object.keys(params).sort()) : "";
+  const sorted = params
+    ? JSON.stringify(params, Object.keys(params).sort())
+    : "";
   return `${url}::${sorted}`;
 };
 

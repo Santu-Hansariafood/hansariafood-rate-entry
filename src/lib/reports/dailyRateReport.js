@@ -20,8 +20,6 @@ const ROW_BATCH_SIZE = 200;
 const capitalizeWords = (str) =>
   String(str).toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
 
-// Lets the event loop breathe between batches so incoming requests are not
-// blocked while the workbook is built in the same process as the web server.
 const yieldToEventLoop = () => new Promise((resolve) => setImmediate(resolve));
 
 const istDateFormatter = new Intl.DateTimeFormat("en-CA", {
@@ -52,8 +50,6 @@ const formatReportTime = (date) =>
     hour12: true,
   });
 
-// The report only covers rates that were updated today (IST), so we resolve
-// the IST day boundaries and treat newRateDate as a UTC-midnight marker.
 const getIstTodayRange = (now = new Date()) => {
   const todayStr = istDateFormatter.format(now);
   const start = new Date(`${todayStr}T00:00:00.000Z`);

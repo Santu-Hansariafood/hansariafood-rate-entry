@@ -40,8 +40,6 @@ const formatFileDate = (date) => {
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
 
-// SaudaEntry.date is stored as DD-MM-YYYY (IST), so the daily report filters
-// on that exact string to exclude all previous days' data.
 const formatSaudaDate = (date) => {
   const dateParts = new Intl.DateTimeFormat("en-GB", {
     timeZone: REPORT_TIME_ZONE,

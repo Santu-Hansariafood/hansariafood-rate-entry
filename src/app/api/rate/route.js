@@ -482,7 +482,7 @@ export async function PUT(req) {
       try {
         await sendRateUpdateSms(notificationPayload);
       } catch (messageError) {
-        console.error("Failed to send rate template messages:", messageError);
+        console.error("Failed to send rate SMS:", messageError);
       }
     });
 
