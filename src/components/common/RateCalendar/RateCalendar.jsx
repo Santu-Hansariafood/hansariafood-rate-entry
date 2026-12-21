@@ -13,11 +13,12 @@ import {
   Tooltip,
 } from "chart.js";
 import { motion } from "framer-motion";
-import { CalendarDays, TrendingUp } from "lucide-react";
+import { CalendarDays, Database, TrendingUp } from "lucide-react";
 import { toast } from "@/utils/toast/toast";
 import Loading from "@/components/common/Loading/Loading";
 import useRateGroups from "@/hooks/Rate/useRateGroups";
 import useRateAnalysisData from "@/hooks/RateCalendar/useRateAnalysisData";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 
 ChartJS.register(
   BarElement,
@@ -388,6 +389,28 @@ export default function RateCalendar() {
       x: { title: { display: true, text: "Date" } },
     },
   };
+  const handleDownloadParquet = () => {
+    const rows = chartRows.flatMap((row) =>
+      row.dailyRates.map((point) => ({
+        Company: row.company,
+        Commodity: row.commodity,
+        Location: row.location,
+        Date: point.date,
+        Rate: point.rate,
+      }))
+    );
+
+    try {
+      exportRowsToParquet(
+        rows,
+        `Rate_Analysis_${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`
+      );
+      toast.success("Rate data downloaded as Parquet");
+    } catch (exportError) {
+      console.error("Failed to export rate analysis to Parquet:", exportError);
+      toast.error("Failed to download the rate data Parquet file");
+    }
+  };
 
   const isLoading = groupsLoading || ratesLoading || !groupsLoaded;
   const error = groupsError || ratesError;
@@ -577,14 +600,24 @@ export default function RateCalendar() {
                     ))}
                   </div>
                   {chartLabels.length > 0 && chartRows.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleDownloadPdf}
-                      disabled={isExportingPdf}
-                      className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
-                    >
-                      {isExportingPdf ? "Preparing PDF..." : "Download PDF"}
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleDownloadPdf}
+                        disabled={isExportingPdf}
+                        className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
+                      >
+                        {isExportingPdf ? "Preparing PDF..." : "Download PDF"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadParquet}
+                        className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                      >
+                        <Database className="h-4 w-4" />
+                        Download Parquet
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>

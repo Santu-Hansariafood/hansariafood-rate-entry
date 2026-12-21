@@ -12,9 +12,11 @@ import {
   FileText,
   X,
   AlertCircle,
+  Database,
 } from "lucide-react";
 import Loading from "@/components/common/Loading/Loading";
 import { motion, AnimatePresence } from "framer-motion";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 
 const PieChartComponent = dynamic(() => import("./PieChartComponent"), {
   loading: () => <Loading />,
@@ -210,6 +212,42 @@ const ReportGraph = ({ saudaDetails, selectedSeller }) => {
   const closeErrorPopup = useCallback(() => {
     setError(null);
   }, []);
+
+  const downloadParquetReport = () => {
+    const rows = [
+      ...processedData.pieData.map((item) => ({
+        "Report Type": "Commodity",
+        Commodity: item.name,
+        "Total Tons": item.value,
+        Percentage: Number(item.percentage),
+      })),
+      ...processedData.barData.map((item) => ({
+        "Report Type": "Location",
+        Location: item.location,
+        "Total Tons": item.tons,
+        "Total Value": item.value,
+      })),
+      ...processedData.lineData.map((item) => ({
+        "Report Type": "Daily",
+        Date: item.date,
+        "Total Tons": item.tons,
+        "Total Value": item.value,
+        "Sauda Count": item.count,
+      })),
+    ];
+
+    try {
+      exportRowsToParquet(
+        rows,
+        `${selectedSeller}_Sauda_Report_${new Date().toISOString().slice(0, 10)}`
+      );
+    } catch (exportError) {
+      console.error("Error exporting Sauda analytics to Parquet:", exportError);
+      setError(
+        `Error generating Parquet report: ${exportError.message || "Unknown error"}`
+      );
+    }
+  };
 
   const generatePDFReport = async () => {
     setIsGeneratingReport(true);
@@ -628,6 +666,13 @@ const ReportGraph = ({ saudaDetails, selectedSeller }) => {
                 Download PDF Report
               </>
             )}
+          </button>
+          <button
+            onClick={downloadParquetReport}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors duration-200 hover:scale-105"
+          >
+            <Database size={18} />
+            Download Parquet
           </button>
         </div>
       </div>

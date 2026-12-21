@@ -198,6 +198,7 @@ export default function ManageCompanyPopup({
               options={companyDetail.commodities}
               onCancel={() => exportHook.setShowCommodityPicker(false)}
               onDone={exportHook.handleCommodityDone}
+              onDoneParquet={exportHook.handleCommodityParquet}
             />
           )}
           {exportHook.showRatePicker && (
@@ -205,6 +206,7 @@ export default function ManageCompanyPopup({
               options={companyDetail.commodities}
               onCancel={() => exportHook.setShowRatePicker(false)}
               onDone={exportHook.handleRateDone}
+              onDoneParquet={exportHook.handleRateParquet}
             />
           )}
 

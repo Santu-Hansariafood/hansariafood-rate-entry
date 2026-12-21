@@ -1,4 +1,5 @@
 import { saveAs } from "file-saver";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 
 export async function exportWeeklyRateToExcel(groupedCompanies, weekDates, userName) {
   const XLSX = await import("xlsx");
@@ -104,5 +105,57 @@ export async function exportWeeklyRateToExcel(groupedCompanies, weekDates, userN
   saveAs(
     new Blob([buffer], { type: "application/octet-stream" }),
     `Weekly_Rate_Sheet_${userName || "User"}.xlsx`
+  );
+}
+
+export function exportWeeklyRateToParquet(groupedCompanies, weekDates, userName) {
+  const rows = [];
+  const uniqueCompanies = Array.from(
+    new Map(
+      groupedCompanies.map((company) => [
+        (company?.name || "").trim().toLowerCase(),
+        company,
+      ])
+    ).values()
+  ).sort((a, b) => a.name.localeCompare(b.name));
+
+  uniqueCompanies.forEach((company) => {
+    const companyName = company?.name || "";
+    const locations = Array.from(
+      new Set((company.locations || []).map((location) => location.toString().trim()))
+    ).sort((a, b) => a.localeCompare(b));
+
+    locations.forEach((location) => {
+      weekDates.forEach((date) => {
+        const dateValue = new Date(date);
+        const rateDate = [
+          String(dateValue.getDate()).padStart(2, "0"),
+          String(dateValue.getMonth() + 1).padStart(2, "0"),
+          String(dateValue.getFullYear()).slice(-2),
+        ].join("-");
+        const rate =
+          company?.rates?.[location]?.[rateDate]?.rate ??
+          company?.rates?.[location]?.[rateDate] ??
+          null;
+
+        rows.push({
+          Company: companyName,
+          Location: location,
+          Date: dateValue,
+          Rate: rate,
+        });
+      });
+    });
+  });
+
+  exportRowsToParquet(
+    rows,
+    `Weekly_Rate_Sheet_${userName || "User"}`,
+    [
+      { header: "Company", accessor: "Company" },
+      { header: "Location", accessor: "Location" },
+      { header: "Date", accessor: "Date" },
+      { header: "Rate", accessor: "Rate" },
+    ]
   );
 }

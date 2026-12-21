@@ -14,6 +14,7 @@ import {
 } from "chart.js";
 import { motion } from "framer-motion";
 import { toast } from "@/utils/toast/toast";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 import useRateGroups from "@/hooks/Rate/useRateGroups";
 import DateSelector from "@/components/common/DateSelector/DateSelector";
 
@@ -84,6 +85,23 @@ const TargetAchievementChart = ({
       toast.error("Failed to download the graph PDF");
     } finally {
       setIsExportingPdf(false);
+    }
+  };
+
+  const handleDownloadParquet = () => {
+    try {
+      exportRowsToParquet(
+        chartRows,
+        `Group_Target_Achieved_Sauda_${date}`,
+        [
+          { header: "Group", accessor: "name" },
+          { header: "Target Quantity", accessor: "target" },
+          { header: "Achieved Sauda Quantity", accessor: "achieved" },
+        ]
+      );
+    } catch (error) {
+      console.error("Failed to export Sauda target data to Parquet:", error);
+      toast.error("Failed to download the Parquet file");
     }
   };
 
@@ -303,17 +321,28 @@ const TargetAchievementChart = ({
             <option value="line">Line graph</option>
           </select>
           {date === today && chartRows.length > 0 && !loading && !error && (
-            <button
-              type="button"
-              onClick={handleDownloadPdf}
-              disabled={isExportingPdf}
-              className="rounded-full bg-emerald-600 px-4 py-2 text-sm
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={isExportingPdf}
+                className="rounded-full bg-emerald-600 px-4 py-2 text-sm
                          font-semibold text-white shadow-sm transition
                          hover:bg-emerald-700 disabled:cursor-wait
                          disabled:opacity-60"
-            >
-              {isExportingPdf ? "Preparing PDF..." : "Download PDF"}
-            </button>
+              >
+                {isExportingPdf ? "Preparing PDF..." : "Download PDF"}
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadParquet}
+                className="rounded-full bg-blue-600 px-4 py-2 text-sm
+                         font-semibold text-white shadow-sm transition
+                         hover:bg-blue-700"
+              >
+                Download Parquet
+              </button>
+            </div>
           )}
         </div>
       </div>

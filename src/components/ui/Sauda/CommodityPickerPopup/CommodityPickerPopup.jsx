@@ -1,13 +1,14 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { X, XCircle, CheckCircle } from "lucide-react";
+import { X, XCircle, CheckCircle, Database } from "lucide-react";
 import Loading from "@/components/common/Loading/Loading";
 
 export default function CommodityPickerPopup({
   options = [],
   onCancel,
   onDone,
+  onDoneParquet,
 }) {
   const [checked, setChecked] = useState(() => new Set(options));
 
@@ -55,6 +56,15 @@ export default function CommodityPickerPopup({
             >
               <XCircle className="h-4 w-4" /> Cancel
             </button>
+            {onDoneParquet && (
+              <button
+                onClick={() => onDoneParquet([...checked])}
+                disabled={checked.size === 0}
+                className="flex items-center gap-1 rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              >
+                <Database className="h-4 w-4" /> Parquet
+              </button>
+            )}
 
             <button
               onClick={() => onDone([...checked])}

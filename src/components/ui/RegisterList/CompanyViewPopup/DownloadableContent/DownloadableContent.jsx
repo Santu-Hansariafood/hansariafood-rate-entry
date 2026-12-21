@@ -1,9 +1,13 @@
 "use client";
 import React, { Suspense } from "react";
 import { format } from "date-fns";
-import { exportWeeklyRateToExcel } from "@/utils/exportToExcel/exportToExcel";
+import {
+  exportWeeklyRateToExcel,
+  exportWeeklyRateToParquet,
+} from "@/utils/exportToExcel/exportToExcel";
 import dynamic from "next/dynamic";
 import Loading from "@/components/common/Loading/Loading";
+import { toast } from "@/utils/toast/toast";
 
 const CompanyRateTable = dynamic(() =>
   import("../CompanyRateTable/CompanyRateTable")
@@ -15,6 +19,15 @@ export default function DownloadableContent({
   groupedCompanies,
   userName,
 }) {
+  const handleDownloadParquet = () => {
+    try {
+      exportWeeklyRateToParquet(groupedCompanies, weekDates, userName);
+    } catch (error) {
+      console.error("Failed to export weekly rates to Parquet:", error);
+      toast.error("Failed to download the Parquet file");
+    }
+  };
+
   return (
     <Suspense fallback={<Loading/>}>
       <button
@@ -24,6 +37,12 @@ export default function DownloadableContent({
         className="mb-4 px-4 py-2 bg-green-600 text-white rounded"
       >
         Download Excel
+      </button>
+      <button
+        onClick={handleDownloadParquet}
+        className="mb-4 ml-2 px-4 py-2 bg-blue-600 text-white rounded"
+      >
+        Download Parquet
       </button>
 
       <Suspense fallback={<Loading />}>

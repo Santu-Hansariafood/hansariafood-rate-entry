@@ -36,7 +36,9 @@ export default function FreightManager() {
     handleDelete,
     resetForm,
     downloadFreightExcel,
+    downloadFreightParquet,
     downloadMissingFreightExcel,
+    downloadMissingFreightParquet,
     downloadFreightTemplate,
     fetchAllFreights,
     refreshFreights,
@@ -51,7 +53,9 @@ export default function FreightManager() {
         <div className="rounded-3xl border border-emerald-100/70 dark:border-emerald-500/20 bg-gradient-to-r from-emerald-50/80 via-white to-sky-50/80 dark:from-emerald-950/60 dark:via-slate-950/80 dark:to-sky-950/60 shadow-lg px-5 py-4 md:px-8 md:py-6">
           <FreightHeader
             onDownloadExcel={downloadFreightExcel}
+            onDownloadParquet={downloadFreightParquet}
             onDownloadMissingExcel={downloadMissingFreightExcel}
+            onDownloadMissingParquet={downloadMissingFreightParquet}
             onDownloadTemplate={downloadFreightTemplate}
             onOpenBulkUpload={() => setIsBulkUploadOpen(true)}
             loading={loading}

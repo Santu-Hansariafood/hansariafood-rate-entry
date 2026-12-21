@@ -18,6 +18,7 @@ import { toast } from "@/utils/toast/toast";
 import useLandingCost from "@/hooks/LandingCost/useLandingCost";
 import { exportLandingCostToExcel } from "@/utils/landingCostExcel";
 import { calculateLandingCost } from "@/utils/landingCost";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 import DownloadLandingCostPDF from "./DownloadLandingCostPDF";
 
 const Title = dynamic(() => import("@/components/common/Title/Title"));
@@ -120,6 +121,38 @@ export default function LandingCost() {
     } catch (downloadError) {
       console.error("Error exporting landing cost to Excel:", downloadError);
       toast.error("Failed to download the Excel file");
+    }
+  }, [selectedCommodity, exportRows]);
+
+  const handleDownloadParquet = useCallback(() => {
+    if (!selectedCommodity || exportRows.length === 0) {
+      toast.error("No landing cost data available to export");
+      return;
+    }
+
+    const locations = [
+      ...new Set(exportRows.map((row) => row.destination).filter(Boolean)),
+    ].join("_");
+
+    try {
+      exportRowsToParquet(
+        exportRows,
+        `landing_cost_${selectedCommodity}_${locations}`,
+        [
+          { header: "Sl No", accessor: "slno" },
+          { header: "Company", accessor: "companyName" },
+          { header: "Commodity", accessor: "commodity" },
+          { header: "Location", accessor: "location" },
+          { header: "Destination", accessor: "destination" },
+          { header: "Base Rate", accessor: "baseRate" },
+          { header: "Freight", accessor: "freight" },
+          { header: "GST", accessor: "gst" },
+          { header: "Landed Cost", accessor: "landed" },
+        ]
+      );
+    } catch (downloadError) {
+      console.error("Error exporting landing cost to Parquet:", downloadError);
+      toast.error("Failed to download the Parquet file");
     }
   }, [selectedCommodity, exportRows]);
 
@@ -320,6 +353,14 @@ export default function LandingCost() {
                       >
                         <Download className="w-4 h-4" />
                         Excel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadParquet}
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors"
+                      >
+                        <Download className="w-4 h-4" />
+                        Parquet
                       </button>
                       <DownloadLandingCostPDF
                         tableRows={exportRows}

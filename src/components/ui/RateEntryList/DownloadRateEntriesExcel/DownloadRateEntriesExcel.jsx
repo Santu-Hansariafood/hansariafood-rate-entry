@@ -1,9 +1,10 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Database, Download } from "lucide-react";
 import { saveAs } from "file-saver";
 import { toast } from "@/utils/toast/toast";
 import useRateEntries from "@/hooks/RateEntries/useRateEntries";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 
 const DownloadRateEntriesExcel = () => {
   const { groupedRates, mobileToName } = useRateEntries();
@@ -109,14 +110,58 @@ const DownloadRateEntriesExcel = () => {
     }
   };
 
+  const handleDownloadParquet = () => {
+    try {
+      const rows = Object.entries(groupedRates).flatMap(([mobile, entries]) =>
+        entries.map((entry) => {
+          const updatedAt = new Date(entry.lastUpdated);
+          return {
+            "Submitted By": mobileToName[mobile] || mobile,
+            Company: entry.company,
+            Location: entry.location,
+            "Rate (₹)": entry.newRate,
+            "Updated Time": Number.isNaN(updatedAt.getTime())
+              ? String(entry.lastUpdated ?? "")
+              : updatedAt,
+          };
+        })
+      );
+
+      if (rows.length === 0) {
+        toast.error("No rate entries available to export");
+        return;
+      }
+
+      const today = new Date();
+      const filename = `RateEntries_${today.getDate()}_${today.toLocaleString(
+        "default",
+        { month: "long" }
+      )}_${today.getFullYear()}`;
+      exportRowsToParquet(rows, filename);
+      toast.success("Parquet downloaded successfully!");
+    } catch (error) {
+      console.error("Error downloading Parquet:", error);
+      toast.error("Failed to download Parquet file");
+    }
+  };
+
   return (
-    <button
-      onClick={handleDownloadExcel}
-      className="bg-indigo-600 text-white px-4 py-2 rounded-lg shadow hover:bg-indigo-700 flex items-center gap-2"
-      title="Download Rate Entries as Excel"
-    >
-      <Download size={16} />
-    </button>
+    <div className="flex items-center gap-2">
+      <button
+        onClick={handleDownloadExcel}
+        className="bg-indigo-600 text-white px-4 py-2 rounded-lg shadow hover:bg-indigo-700 flex items-center gap-2"
+        title="Download Rate Entries as Excel"
+      >
+        <Download size={16} />
+      </button>
+      <button
+        onClick={handleDownloadParquet}
+        className="bg-blue-600 text-white px-4 py-2 rounded-lg shadow hover:bg-blue-700 flex items-center gap-2"
+        title="Download Rate Entries as Parquet"
+      >
+        <Database size={16} />
+      </button>
+    </div>
   );
 };
 

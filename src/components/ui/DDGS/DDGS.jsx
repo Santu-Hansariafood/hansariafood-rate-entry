@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import Loading from "@/components/common/Loading/Loading";
 import useDDGSRates from "@/hooks/DDGS/useDDGSRates";
 import { exportToExcel, exportToPDF } from "@/utils/ddgs/exportDDGS";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
+import { toast } from "@/utils/toast/toast";
 
 const Table = dynamic(() => import("@/components/common/Tables/Tables"), {
   ssr: false,
@@ -47,6 +49,15 @@ export default function DDGS() {
     [commodities]
   );
 
+  const handleExportParquet = () => {
+    try {
+      exportRowsToParquet(tableData, `ddgs_rates_${date}`, columns);
+    } catch (error) {
+      console.error("Failed to export DDGS rates to Parquet:", error);
+      toast.error("Failed to download the Parquet file");
+    }
+  };
+
   return (
     <Suspense fallback={<Loading />}>
       <div className="p-4 md:p-6 space-y-5 bg-gray-50 dark:bg-gray-900 min-h-screen transition-colors">
@@ -59,6 +70,12 @@ export default function DDGS() {
               className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium"
             >
               Export Excel
+            </button>
+            <button
+              onClick={handleExportParquet}
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium"
+            >
+              Export Parquet
             </button>
 
             <button

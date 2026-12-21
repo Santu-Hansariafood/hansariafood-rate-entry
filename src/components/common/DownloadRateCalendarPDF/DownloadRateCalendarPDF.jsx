@@ -1,7 +1,9 @@
 "use client";
 
 import { useRef } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Database } from "lucide-react";
+import { toast } from "@/utils/toast/toast";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
 
@@ -90,6 +92,39 @@ const DownloadRateCalendarPDF = ({
     pdf.save(`RateCalendar-${selectedCompany}-${selectedCommodity}.pdf`);
   };
 
+  const handleDownloadParquet = () => {
+    const rows = rateData
+      .filter(
+        (entry) =>
+          entry.company === selectedCompany &&
+          entry.commodity === selectedCommodity
+      )
+      .map((entry) => ({
+        Company: entry.company,
+        Location: entry.location,
+        Commodity: entry.commodity,
+        Quantity: entry.quantity,
+        "Current Rate": entry.newRate,
+        "Last Updated": entry.lastUpdated,
+        "Previous Rates": entry.oldRates,
+      }));
+
+    if (rows.length === 0) {
+      toast.error("No rate calendar data available to export");
+      return;
+    }
+
+    try {
+      exportRowsToParquet(
+        rows,
+        `RateCalendar-${selectedCompany}-${selectedCommodity}`
+      );
+    } catch (error) {
+      console.error("Failed to export rate calendar to Parquet:", error);
+      toast.error("Failed to download the Parquet file");
+    }
+  };
+
   const loadImage = (url) => {
     return new Promise((resolve) => {
       const img = new Image();
@@ -113,23 +148,30 @@ const DownloadRateCalendarPDF = ({
 
   return (
     <div className="my-4">
-      <button
-        onClick={handleDownload}
-        style={{
-          backgroundColor: "#16a34a",
-          color: "#fff",
-          padding: "10px 20px",
-          borderRadius: "8px",
-          fontWeight: "600",
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          marginBottom: "20px",
-          boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
-        }}
-      >
-        <CalendarDays size={18} /> Download
-      </button>
+      <div className="mb-5 flex gap-2">
+        <button
+          onClick={handleDownload}
+          style={{
+            backgroundColor: "#16a34a",
+            color: "#fff",
+            padding: "10px 20px",
+            borderRadius: "8px",
+            fontWeight: "600",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
+          }}
+        >
+          <CalendarDays size={18} /> Download PDF
+        </button>
+        <button
+          onClick={handleDownloadParquet}
+          className="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-blue-700"
+        >
+          <Database size={18} /> Download Parquet
+        </button>
+      </div>
 
       {entries.map(({ company, location, commodity }) => {
         const key = `${location}-${commodity}`;

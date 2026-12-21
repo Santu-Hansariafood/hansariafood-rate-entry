@@ -1,10 +1,11 @@
 "use client";
 
-import { FileDown } from "lucide-react";
+import { Database, FileDown } from "lucide-react";
 import { saveAs } from "file-saver";
 import { toast } from "@/utils/toast/toast";
 import useSaudaNotifications from "@/hooks/SaudaData/useSaudaNotifications";
 import { toTitleCase } from "@/utils/formatName/formatName";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 
 const DownloadExcelButton = ({ data }) => {
   const { filteredNotifications, notifications } = useSaudaNotifications();
@@ -108,14 +109,58 @@ const DownloadExcelButton = ({ data }) => {
     toast.success("📁 Excel downloaded with Seller and Company details!");
   };
 
+  const handleDownloadParquet = () => {
+    try {
+      const rows = Array.isArray(data) && data.length > 0 ? data : notifications;
+      const exportRows = rows.map((item) => ({
+        Buyer: toTitleCase(item.company),
+        Mode: item.sellerCompany === item.company ? "Seller" : "Buyer",
+        Date: item.date,
+        Location: item.location,
+        Commodity: item.commodity,
+        Tons: item.tons,
+        "Loading From": item.loadingFrom ?? "",
+        Rate: item.rate ?? "N/A",
+        "Payment Terms": item.payment ?? "",
+        Seller: toTitleCase(item.sellerName),
+        "Seller Company": toTitleCase(item.sellerCompany),
+        "Sauda No": item.saudaNo ?? "",
+        Notes: item.others ?? "",
+      }));
+
+      if (exportRows.length === 0) {
+        toast.error("No Sauda notifications available to export");
+        return;
+      }
+
+      exportRowsToParquet(
+        exportRows,
+        `sauda_notifications_${new Date().toISOString().slice(0, 10)}`
+      );
+      toast.success("Parquet downloaded successfully!");
+    } catch (error) {
+      console.error("Error downloading Sauda Parquet:", error);
+      toast.error("Failed to download Parquet file");
+    }
+  };
+
   return (
-    <button
-      onClick={handleDownloadExcel}
-      title="Download Excel"
-      className="text-white hover:text-gray-200 transition-colors"
-    >
-      <FileDown className="w-5 h-5" />
-    </button>
+    <div className="flex items-center gap-2">
+      <button
+        onClick={handleDownloadExcel}
+        title="Download Excel"
+        className="text-white hover:text-gray-200 transition-colors"
+      >
+        <FileDown className="w-5 h-5" />
+      </button>
+      <button
+        onClick={handleDownloadParquet}
+        title="Download Parquet"
+        className="text-white hover:text-gray-200 transition-colors"
+      >
+        <Database className="w-5 h-5" />
+      </button>
+    </div>
   );
 };
 

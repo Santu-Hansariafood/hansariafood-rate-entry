@@ -18,6 +18,8 @@ import Loading from '@/components/common/Loading/Loading';
 import Link from 'next/link';
 import { generateAnalyticsPDF } from '@/utils/generateAnalyticsPDF';
 import { Download, FileDown, Printer } from 'lucide-react';
+import { exportRowsToParquet } from '@/utils/exportToParquet';
+import { toast } from '@/utils/toast/toast';
 
 ChartJS.register(
   CategoryScale,
@@ -79,6 +81,42 @@ const AnalyticsDashboard = () => {
       console.error("Error generating PDF:", err);
     } finally {
       setPdfLoading(false);
+    }
+  };
+
+  const handleDownloadParquet = () => {
+    if (!data) return;
+
+    const rows = [
+      {
+        "Record Type": "Summary",
+        "Rate Entries": data.summary?.totalRateEntries,
+        "Saudas Closed": data.summary?.totalSaudasDone,
+        "Volume (Tons)": data.summary?.totalTonsDone,
+        "Conversion (%)": data.summary?.conversionRate,
+      },
+      ...(data.dailyData || []).map((item) => ({
+        "Record Type": "Activity",
+        Period: item.displayDate,
+        "Rate Entries": item.rateEntries,
+        "Saudas Closed": item.saudasDone,
+        "Volume (Tons)": item.totalTons,
+      })),
+      ...(data.worksDone || []).map((item) => ({
+        "Record Type": "Transaction",
+        Date: item.timestamp,
+        Company: item.company,
+        Location: item.unit,
+        Commodity: item.commodity,
+        "Volume (Tons)": item.tons,
+      })),
+    ];
+
+    try {
+      exportRowsToParquet(rows, `Performance_Report_${period}`);
+    } catch (exportError) {
+      console.error("Error exporting analytics to Parquet:", exportError);
+      toast.error("Failed to download the Parquet file");
     }
   };
 
@@ -164,6 +202,14 @@ const AnalyticsDashboard = () => {
                 <FileDown size={18} />
               )}
               {pdfLoading ? "Generating..." : "Download Report"}
+            </button>
+            <button
+              onClick={handleDownloadParquet}
+              disabled={!data || loading}
+              className="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold shadow-lg transition-all bg-blue-600 hover:bg-blue-700 text-white disabled:bg-gray-300 disabled:text-gray-500"
+            >
+              <Download size={18} />
+              Download Parquet
             </button>
             <div className="flex bg-white dark:bg-gray-900 p-1 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800">
               {['7days', '14days', 'monthly'].map((p) => (

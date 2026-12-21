@@ -65,6 +65,14 @@ companyId, taken }` to update one. The database stores only the current day's
 tracker; when the India date changes, the API clears the saved company list
 before returning the new day's status.
 
+## Parquet exports
+
+Interactive report and data downloads offer Apache Parquet alongside the
+existing Excel and PDF options. Parquet exports preserve tabular values and
+include location-level rate, Sauda, freight, landing-cost, and analytics data.
+Excel upload templates and scheduled email attachments remain in their current
+formats.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

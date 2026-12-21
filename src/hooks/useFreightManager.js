@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 import { toast } from "@/utils/toast/toast";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 import { useSession } from "next-auth/react";
 import {
   FREIGHT_COMMODITIES,
@@ -215,77 +216,99 @@ export const useFreightManager = () => {
     }
   }, [fetchAllFreights]);
 
-  const downloadMissingFreightExcel = useCallback(async () => {
-    if (companies.length === 0) {
-      toast.error("Company locations are not available for the missing-routes report");
-      return;
-    }
-
+  const downloadFreightParquet = useCallback(async () => {
     try {
       setLoading(true);
-      const XLSX = await import("xlsx");
-      const existingFreights = await fetchAllFreights();
-      const existingRoutes = new Set(
-        existingFreights.map((freight) => freightRouteKey(freight))
+      const freightItems = await fetchAllFreights();
+      const rows = freightItems.map((item) => ({
+        Commodity: item.commodity || "",
+        "Source Location": item.location || "",
+        "Destination Location": item.deliveryLocation || "",
+        "Freight Rate": item.freightRate ?? null,
+      }));
+
+      if (rows.length === 0) {
+        toast.error("No freight data available to export");
+        return;
+      }
+
+      exportRowsToParquet(rows, "freight_rates");
+    } catch (error) {
+      console.error("Error exporting freight Parquet:", error);
+      toast.error("Failed to download freight Parquet");
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchAllFreights]);
+
+  const getMissingFreightRows = useCallback(async () => {
+    if (companies.length === 0) {
+      toast.error("Company locations are not available for the missing-routes report");
+      return null;
+    }
+
+    const existingFreights = await fetchAllFreights();
+    const existingRoutes = new Set(
+      existingFreights.map((freight) => freightRouteKey(freight))
+    );
+    const rows = [];
+
+    COMMODITIES.forEach((commodity) => {
+      const sellers = companies.filter(
+        (company) =>
+          company.type?.includes("seller") &&
+          checkCommodityMatch(company.commodities, commodity)
       );
-      const rows = [
-        [
-          "Commodity",
-          "Source Company",
-          "Source Location",
-          "Destination Company",
-          "Destination Location",
-          "Freight Rate",
-        ],
-      ];
+      const buyers = companies.filter(
+        (company) =>
+          company.type?.includes("buyer") &&
+          checkCommodityMatch(company.commodities, commodity)
+      );
 
-      COMMODITIES.forEach((commodity) => {
-        const sellers = companies.filter(
-          (company) =>
-            company.type?.includes("seller") &&
-            checkCommodityMatch(company.commodities, commodity)
-        );
-        const buyers = companies.filter(
-          (company) =>
-            company.type?.includes("buyer") &&
-            checkCommodityMatch(company.commodities, commodity)
-        );
+      sellers.forEach((seller) => {
+        (seller.location || []).forEach((sourceLocation) => {
+          buyers.forEach((buyer) => {
+            (buyer.location || []).forEach((destinationLocation) => {
+              if (
+                normalizeFreightValue(sourceLocation) ===
+                normalizeFreightValue(destinationLocation)
+              ) {
+                return;
+              }
 
-        sellers.forEach((seller) => {
-          (seller.location || []).forEach((sourceLocation) => {
-            buyers.forEach((buyer) => {
-              (buyer.location || []).forEach((destinationLocation) => {
-                if (
-                  normalizeFreightValue(sourceLocation) ===
-                  normalizeFreightValue(destinationLocation)
-                ) {
-                  return;
-                }
-
-                const route = {
-                  commodity,
-                  company: seller._id,
-                  location: sourceLocation,
-                  deliveryCompany: buyer._id,
-                  deliveryLocation: destinationLocation,
-                };
-                if (!existingRoutes.has(freightRouteKey(route))) {
-                  rows.push([
-                    commodity,
-                    seller.name,
-                    sourceLocation,
-                    buyer.name,
-                    destinationLocation,
-                    "",
-                  ]);
-                }
-              });
+              const route = {
+                commodity,
+                company: seller._id,
+                location: sourceLocation,
+                deliveryCompany: buyer._id,
+                deliveryLocation: destinationLocation,
+              };
+              if (!existingRoutes.has(freightRouteKey(route))) {
+                rows.push({
+                  Commodity: commodity,
+                  "Source Company": seller.name,
+                  "Source Location": sourceLocation,
+                  "Destination Company": buyer.name,
+                  "Destination Location": destinationLocation,
+                  "Freight Rate": null,
+                });
+              }
             });
           });
         });
       });
+    });
 
-      if (rows.length === 1) {
+    return rows;
+  }, [companies, checkCommodityMatch, fetchAllFreights]);
+
+  const downloadMissingFreightExcel = useCallback(async () => {
+    try {
+      setLoading(true);
+      const XLSX = await import("xlsx");
+      const rows = await getMissingFreightRows();
+      if (rows === null) return;
+      if (rows.length === 0) {
         toast.success("No missing freight routes found for available companies");
         return;
       }
@@ -293,7 +316,7 @@ export const useFreightManager = () => {
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(
         workbook,
-        XLSX.utils.aoa_to_sheet(rows),
+        XLSX.utils.json_to_sheet(rows),
         "Missing Freight"
       );
       XLSX.writeFile(workbook, "missing_freight_routes.xlsx");
@@ -303,7 +326,26 @@ export const useFreightManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [companies, checkCommodityMatch, fetchAllFreights]);
+  }, [getMissingFreightRows]);
+
+  const downloadMissingFreightParquet = useCallback(async () => {
+    try {
+      setLoading(true);
+      const rows = await getMissingFreightRows();
+      if (rows === null) return;
+      if (rows.length === 0) {
+        toast.success("No missing freight routes found for available companies");
+        return;
+      }
+
+      exportRowsToParquet(rows, "missing_freight_routes");
+    } catch (error) {
+      console.error("Error exporting missing freight routes to Parquet:", error);
+      toast.error("Failed to download missing freight routes");
+    } finally {
+      setLoading(false);
+    }
+  }, [getMissingFreightRows]);
 
   const downloadFreightTemplate = useCallback(async () => {
     try {
@@ -539,7 +581,9 @@ export const useFreightManager = () => {
     handleDelete,
     resetForm,
     downloadFreightExcel,
+    downloadFreightParquet,
     downloadMissingFreightExcel,
+    downloadMissingFreightParquet,
     downloadFreightTemplate,
     fetchAllFreights,
     refreshFreights: fetchFreights,

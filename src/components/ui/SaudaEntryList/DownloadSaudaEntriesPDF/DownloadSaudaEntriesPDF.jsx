@@ -1,5 +1,7 @@
 import React from "react";
-import { Download } from "lucide-react";
+import { Database, Download } from "lucide-react";
+import { toast } from "@/utils/toast/toast";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 
 const DownloadSaudaEntriesPDF = ({ saudaGroups, mobileToName, date }) => {
   const handleDownload = async () => {
@@ -188,14 +190,49 @@ const DownloadSaudaEntriesPDF = ({ saudaGroups, mobileToName, date }) => {
     doc.save(`Sauda_Entries_${dateToShow}.pdf`);
   };
 
+  const handleDownloadParquet = () => {
+    const rows = saudaGroups.flatMap(([mobile, data]) =>
+      data.saudas.map((sauda) => ({
+        User: mobileToName[mobile] || mobile,
+        Company: sauda.company,
+        "Sauda No": sauda.saudaNo ? sauda.saudaNo.toString().slice(-4) : "",
+        Commodity: sauda.commodity,
+        Quantity: sauda.tons,
+        Rate: sauda.finalRate,
+        Seller: sauda.sellerName,
+      }))
+    );
+
+    if (rows.length === 0) {
+      toast.error("No Sauda entries available to export");
+      return;
+    }
+
+    try {
+      exportRowsToParquet(rows, `Sauda_Entries_${date}`);
+    } catch (error) {
+      console.error("Failed to export Sauda entries to Parquet:", error);
+      toast.error("Failed to download the Parquet file");
+    }
+  };
+
   return (
-    <button
-      onClick={handleDownload}
-      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-lg shadow-md hover:shadow-lg transition-all"
-    >
-      <Download size={18} />
-      <span>PDF</span>
-    </button>
+    <div className="flex gap-2">
+      <button
+        onClick={handleDownload}
+        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-lg shadow-md hover:shadow-lg transition-all"
+      >
+        <Download size={18} />
+        <span>PDF</span>
+      </button>
+      <button
+        onClick={handleDownloadParquet}
+        className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-all"
+      >
+        <Database size={18} />
+        <span>Parquet</span>
+      </button>
+    </div>
   );
 };
 

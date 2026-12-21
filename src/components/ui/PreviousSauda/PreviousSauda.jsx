@@ -8,6 +8,7 @@ import usePreviousSauda from "@/hooks/PreviousSauda/PreviousSauda";
 import Loading from "@/components/common/Loading/Loading";
 import { downloadSaudaExcel } from "@/utils/exportToExcel/previousSauda/exportToExcel";
 import { downloadSaudaPDF } from "@/utils/previousSauda/exportToPdf";
+import { exportRowsToParquet } from "@/utils/exportToParquet";
 const Table = dynamic(() => import("@/components/common/Tables/Tables"), {
   ssr: false,
 });
@@ -129,6 +130,34 @@ const PreviousSauda = () => {
     downloadSaudaPDF(dataWithStatus, `Previous_Sauda_${date}.pdf`);
   }, [dataWithStatus, date]);
 
+  const handleDownloadParquet = useCallback(() => {
+    if (!dataWithStatus.length) {
+      toast.error("No data to download");
+      return;
+    }
+
+    try {
+      exportRowsToParquet(dataWithStatus, `Previous_Sauda_${date}`, [
+        { header: "S.No", accessor: "sl" },
+        { header: "Buyer Company", accessor: "buyerCompany" },
+        { header: "Group", accessor: "groupName" },
+        { header: "Consignee", accessor: "consigneeName" },
+        { header: "Sauda No", accessor: "saudaNo" },
+        { header: "Commodity", accessor: "commodity" },
+        { header: "Delivery Date", accessor: "deliveryDate" },
+        { header: "Seller Company", accessor: "sellerCompany" },
+        { header: "Tons", accessor: "tons" },
+        { header: "Loading From", accessor: "loadingFrom" },
+        { header: "Final Rate", accessor: "finalRate" },
+        { header: "Status", accessor: "statusText" },
+        { header: "Others", accessor: "others" },
+      ]);
+    } catch (error) {
+      console.error("Failed to export previous Sauda to Parquet:", error);
+      toast.error("Failed to download the Parquet file");
+    }
+  }, [dataWithStatus, date]);
+
   return (
     <Suspense fallback={<Loading />}>
       <div className="p-4 md:p-6 space-y-5 bg-gray-50 dark:bg-gray-900 min-h-screen">
@@ -140,6 +169,12 @@ const PreviousSauda = () => {
               className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors"
             >
               Download Excel
+            </button>
+            <button
+              onClick={handleDownloadParquet}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors"
+            >
+              Download Parquet
             </button>
             <button
               onClick={handleDownloadPDF}
