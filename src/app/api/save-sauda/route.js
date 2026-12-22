@@ -313,7 +313,12 @@ export async function POST(req) {
       console.error("Error generating or sending email:", emailError);
     }
 
-    let notificationDelivery = { sent: 0, skipped: 0 };
+    let notificationDelivery = {
+      queued: false,
+      queuedRecipients: 0,
+      skipped: 0,
+      jobs: [],
+    };
     if (shouldSendSmsNotification) {
       const changedSaudas = Object.values(notificationEntries).flat();
       const saudaSummary = changedSaudas
@@ -338,9 +343,11 @@ export async function POST(req) {
       } catch (messageError) {
         console.error("Failed to send sauda update SMS:", messageError);
         notificationDelivery = {
-          sent: messageError.delivered || 0,
-          failed: messageError.failed || 0,
+          queued: (messageError.queuedRecipients || 0) > 0,
+          queuedRecipients: messageError.queuedRecipients || 0,
+          failedRecipients: messageError.failedRecipients || 0,
           skipped: messageError.skipped || 0,
+          jobs: messageError.jobs || [],
           error: messageError.message,
         };
       }

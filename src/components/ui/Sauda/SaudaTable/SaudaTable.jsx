@@ -159,7 +159,7 @@ export default function SaudaTable({
 
           if (data.notificationDelivery?.error) {
             toast.error(
-              "Sauda deleted, but the HansariaConnect update could not be sent."
+              "Sauda deleted, but the HansariaConnect update could not be queued."
             );
           }
         }

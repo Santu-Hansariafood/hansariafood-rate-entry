@@ -193,10 +193,10 @@ const getRegisteredMobileRecipients = async () => {
   return { recipients, skipped: users.length - recipients.length };
 };
 
-const SMS_ENDPOINT = "https://hfconnect.in/api/v1/messages/send";
+const BULK_MESSAGE_ENDPOINT = "https://hfconnect.in/api/v1/messages/bulk";
 const CONNECTION_TEST_ENDPOINT =
   "https://hfconnect.in/api/v1/connection/test";
-const SMS_BATCH_SIZE = 10;
+const BULK_RECIPIENT_LIMIT = 1000;
 
 const getSmsConfiguration = () => {
   const apiKey = process.env.HANSARIA_API_KEY?.trim();
@@ -235,22 +235,21 @@ export const testHansariaConnection = async () => {
   }
 };
 
-export const sendHansariaMessage = async ({ recipientMobile, text }) => {
-  const toUserId = normalizeRecipientMobile(recipientMobile);
-  if (!toUserId) throw new Error("A valid registered mobile number is required");
-  const message = String(text ?? "").trim();
-  if (!message) throw new Error("Message text is required");
+const queueHansariaBulkMessage = async (recipients, text) => {
   const config = getSmsConfiguration();
 
-  const response = await fetch(SMS_ENDPOINT, {
+  const response = await fetch(BULK_MESSAGE_ENDPOINT, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${config.apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      toUserId,
-      text: message,
+      text,
+      recipients: recipients.map((toUserId) => ({
+        toUserId,
+        variables: {},
+      })),
       ...(config.senderUserId ? { fromUserId: config.senderUserId } : {}),
     }),
     signal: AbortSignal.timeout(15000),
@@ -269,63 +268,85 @@ export const sendHansariaMessage = async ({ recipientMobile, text }) => {
 
   if (!response.ok) {
     throw new Error(
-      result?.error || `Message API request failed with HTTP ${response.status}`,
+      result?.error ||
+        `Bulk message request failed with HTTP ${response.status}`,
     );
   }
 
-  return result?.message;
+  if (result?.queued !== true) {
+    throw new Error(
+      result?.error || "HansariaConnect did not confirm the bulk message job",
+    );
+  }
+
+  return {
+    jobId: result.jobId,
+    statusUrl: result.statusUrl,
+  };
 };
 
-const sendSmsToRecipients = async (recipients, text, skipped = 0) => {
+const queueBulkMessagesToRecipients = async (recipients, text, skipped = 0) => {
   const message = String(text ?? "").trim();
   if (!message) throw new Error("Message text is required");
-  if (recipients.length === 0) return { sent: 0, skipped };
+  if (recipients.length === 0) {
+    return { queued: false, queuedRecipients: 0, skipped, jobs: [] };
+  }
 
-  let sent = 0;
+  let queuedRecipients = 0;
+  const jobs = [];
   const failures = [];
 
-  for (let offset = 0; offset < recipients.length; offset += SMS_BATCH_SIZE) {
-    const batch = recipients.slice(offset, offset + SMS_BATCH_SIZE);
-    const results = await Promise.all(
-      batch.map(async (recipientMobile) => {
-        try {
-          await sendHansariaMessage({ recipientMobile, text: message });
-          return { error: null };
-        } catch (error) {
-          return { error };
-        }
-      }),
-    );
-
-    const batchFailures = results.filter((result) => result.error);
-    const accepted = results.length - batchFailures.length;
-    sent += accepted;
-    failures.push(...batchFailures);
-    console.info("Hansaria SMS API batch result:", {
-      requested: batch.length,
-      accepted,
-      failed: batchFailures.length,
-    });
+  for (
+    let offset = 0;
+    offset < recipients.length;
+    offset += BULK_RECIPIENT_LIMIT
+  ) {
+    const batch = recipients.slice(offset, offset + BULK_RECIPIENT_LIMIT);
+    try {
+      const job = await queueHansariaBulkMessage(batch, message);
+      jobs.push({ ...job, recipientCount: batch.length });
+      queuedRecipients += batch.length;
+      console.info("HansariaConnect bulk message job queued:", {
+        requested: batch.length,
+        jobId: job.jobId,
+      });
+    } catch (error) {
+      failures.push({ count: batch.length, error });
+      console.error("HansariaConnect bulk message batch failed:", {
+        requested: batch.length,
+        error: error.message,
+      });
+    }
   }
 
   if (failures.length > 0) {
+    const failedRecipients = failures.reduce(
+      (total, failure) => total + failure.count,
+      0,
+    );
     const firstError = failures[0].error;
     const wrappedError = new Error(
-      `HansariaConnect delivery failed for ${failures.length} recipient(s); ${sent} message(s) were accepted. First error: ${firstError?.message || String(firstError)}`,
+      `HansariaConnect failed to queue messages for ${failedRecipients} recipient(s); ${queuedRecipients} were queued. First error: ${firstError?.message || String(firstError)}`,
       { cause: firstError },
     );
-    wrappedError.delivered = sent;
-    wrappedError.failed = failures.length;
+    wrappedError.queuedRecipients = queuedRecipients;
+    wrappedError.failedRecipients = failedRecipients;
     wrappedError.skipped = skipped;
+    wrappedError.jobs = jobs;
     throw wrappedError;
   }
 
-  return { sent, skipped };
+  return {
+    queued: jobs.length > 0,
+    queuedRecipients,
+    skipped,
+    jobs,
+  };
 };
 
-const sendSmsToRegisteredUsers = async (text) => {
+const queueBulkMessagesToRegisteredUsers = async (text) => {
   const { recipients, skipped } = await getRegisteredMobileRecipients();
-  return sendSmsToRecipients(recipients, text, skipped);
+  return queueBulkMessagesToRecipients(recipients, text, skipped);
 };
 
 const formatSmsValue = (value) => String(value ?? "").trim();
@@ -344,7 +365,7 @@ export const sendRateUpdateSms = (rate) => {
   if (formatSmsValue(rate.endTime)) {
     lines.push(`Updated: ${formatSmsValue(rate.endTime)}`);
   }
-  return sendSmsToRegisteredUsers(lines.join("\n"));
+  return queueBulkMessagesToRegisteredUsers(lines.join("\n"));
 };
 
 export const sendSaudaUpdateSms = ({
@@ -353,7 +374,7 @@ export const sendSaudaUpdateSms = ({
   time,
   saudaDetails,
 }) =>
-  sendSmsToRegisteredUsers(
+  queueBulkMessagesToRegisteredUsers(
     [
       `Sauda update: ${formatSmsValue(company)}`,
       `Date: ${formatSmsValue(date)}${time ? ` ${formatSmsValue(time)}` : ""}`,

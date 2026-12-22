@@ -34,7 +34,7 @@ npm run build
 npm start
 ```
 
-## Hansaria SMS
+## HansariaConnect notifications
 
 Configure these server-side environment variables for Rate and Sauda SMS.
 Keep the API key out of client-side code and source control:
@@ -46,15 +46,14 @@ HANSARIA_SENDER_USER_ID=
 
 Rate and Sauda notifications send plain-text HansariaConnect messages to
 registered users with valid mobile numbers using
-`POST https://hfconnect.in/api/v1/messages/send`. This is an in-app message,
+`POST https://hfconnect.in/api/v1/messages/bulk`. This is an in-app message,
 not carrier SMS. Each request includes `toUserId`, `text`, and, when configured,
-`fromUserId`.
-Each registered user's valid mobile number receives its own request; ten-digit
-Indian mobile numbers are prefixed with `91`. Requests are sent in small
-concurrent batches. A failed recipient is reported, but does not prevent later
-recipients from receiving their messages. Rate messages include the commodity,
-company, location, rate, quantity, and update time. Sauda changes send one
-summary message per registered recipient.
+`fromUserId`. Ten-digit Indian mobile numbers are prefixed with `91`; recipients
+are sent in batches of up to 1,000 unique mobile numbers. A successful response
+means HansariaConnect queued a job, not that every recipient's device received
+the message. Rate messages include the commodity, company, location, rate,
+quantity, and update time. Sauda changes send one summary message per
+registered recipient.
 `HANSARIA_SENDER_USER_ID` is optional if the API key already determines the
 sender. Add the values to the deployment's server environment or `.env.local`,
 then restart the server.
@@ -62,8 +61,8 @@ then restart the server.
 Use **Test HansariaConnect** in the Rate window to check whether the configured
 API key is accepted by HansariaConnect. This connection check does not confirm
 that a message was delivered to any particular recipient. Rate saves return
-`notificationDelivery.status: "queued"` while messages are sent in the
-background; inspect server logs for send failures.
+`notificationDelivery.status: "queued"` while the bulk job is submitted in the
+background; inspect server logs for job IDs or submission failures.
 
 Forgot-password OTP notifications still use the template-message API. They
 also require `HANSARIA_API_BASE_URL=https://hfconnect.in`,
