@@ -176,9 +176,13 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    if (menuOpen) document.body.style.overflow = "hidden";
-    else document.body.style.overflow = "";
-    return () => (document.body.style.overflow = "");
+    // Lock the page scroll on the root element (not <body>), so the viewport
+    // stays the single scroll container. Locking <body> would turn it into a
+    // scroll container, detaching the fixed header on iOS and killing smooth scroll.
+    document.documentElement.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.documentElement.style.overflow = "";
+    };
   }, [menuOpen]);
 
   // Allow the bottom navigation "More" button to open the mobile drawer.

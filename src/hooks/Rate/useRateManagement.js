@@ -123,7 +123,13 @@ export default function useRateManagement() {
   }, [fetchCompanies]);
 
   useEffect(() => {
-    document.body.style.overflow = selectedCompany ? "hidden" : "auto";
+    // Lock/unlock on the root element. Never set `overflow: auto` on <body>:
+    // that turns <body> into a scroll container, which breaks smooth scrolling
+    // and detaches the fixed header (iOS). Restore to "" so CSS/global rules win.
+    document.documentElement.style.overflow = selectedCompany ? "hidden" : "";
+    return () => {
+      document.documentElement.style.overflow = "";
+    };
   }, [selectedCompany]);
 
   return {

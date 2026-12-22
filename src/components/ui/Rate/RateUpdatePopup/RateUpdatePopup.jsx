@@ -29,15 +29,17 @@ const RateUpdatePopup = () => {
   const { saveRateUpdate, saving } = useSaveRateUpdate(router);
   useEffect(() => {
     if (open) {
-      const prev = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
+      // Lock scroll on the root element, not <body>, so <body> never becomes a
+      // scroll container (which would break smooth scroll + the fixed header).
+      const prev = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = "hidden";
 
       const handleKeyDown = (e) => e.key === "Escape" && setOpen(false);
       document.addEventListener("keydown", handleKeyDown);
       setTimeout(() => dialogRef.current?.focus(), 0);
 
       return () => {
-        document.body.style.overflow = prev || "auto";
+        document.documentElement.style.overflow = prev;
         document.removeEventListener("keydown", handleKeyDown);
       };
     }
