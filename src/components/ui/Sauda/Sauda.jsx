@@ -174,8 +174,8 @@ const Sauda = () => {
           </div>
         </div>
         <div className="w-full px-4 sm:px-6 pb-4">
-          <div className="flex flex-col lg:flex-row gap-4 h-[78vh] min-h-[540px]">
-            <div className="w-full lg:w-3/4 flex flex-col bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden h-full">
+          <div className="flex min-w-0 flex-col gap-4 lg:h-[78vh] lg:min-h-[540px] lg:flex-row">
+            <div className="flex min-w-0 w-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800 lg:h-full lg:min-h-0 lg:w-3/4">
               <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-green-600 to-green-700 dark:from-green-700 dark:to-green-800">
                 <h3 className="text-base font-semibold text-white">
                   {selectedGroup
@@ -183,7 +183,7 @@ const Sauda = () => {
                     : `📋 Company Groups (${totalGroups})`}
                 </h3>
               </div>
-              <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600">
+              <div className="flex-1 p-4 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 lg:overflow-y-auto">
                 {!selectedGroup ? (
                   groupsLoading || loading ? (
                     <Loading />
@@ -309,8 +309,8 @@ const Sauda = () => {
                 )}
               </div>
             </div>
-            <div className="w-full lg:w-1/4 flex flex-col bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden h-full">
-              <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600">
+            <div className="flex min-w-0 w-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800 lg:h-full lg:min-h-0 lg:w-1/4">
+              <div className="flex-1 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 lg:overflow-y-auto">
                 <NotificationsPanel />
               </div>
             </div>

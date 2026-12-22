@@ -1,11 +1,11 @@
-import { NextResponse, after } from "next/server";
+import { NextResponse } from "next/server";
 import { verifyApiKey } from "@/middleware/apiKeyMiddleware/apiKeyMiddleware";
 import RateHistory from "@/models/RateHistory";
 import Rate from "@/models/Rate";
 import ManageCompany from "@/models/ManageCompany";
 import { connectDB } from "@/lib/mongodb";
 import { emitNotification } from "@/lib/socket";
-import { sendRateUpdateSms } from "@/lib/hansariaMessages";
+import { queueRateUpdateNotification } from "@/lib/hansariaMessages";
 import { rateLimitGuard } from "@/lib/apiUtils";
 
 export async function GET(req, { params }) {
@@ -223,42 +223,53 @@ export async function POST(req, { params }) {
       },
     });
 
-    // Delivery happens after the response is flushed so the update stays snappy.
+    let notificationDelivery = {
+      queued: false,
+      status: "not_sent",
+      deliveryConfirmed: false,
+      queuedRecipients: 0,
+      failedRecipients: 0,
+      skipped: 0,
+      jobs: [],
+    };
     if (rate !== undefined && rate !== null) {
-      after(async () => {
-        try {
-          const company = await ManageCompany.findById(id).select("name").lean();
-          const savedRate = company?.name
-            ? await Rate.findOne({
-                company: company.name,
-                location: locationName,
-                commodity: commodityName,
-              })
-                .select("quantity")
-                .lean()
-            : null;
-          await sendRateUpdateSms(
-            {
+      try {
+        const company = await ManageCompany.findById(id).select("name").lean();
+        const savedRate = company?.name
+          ? await Rate.findOne({
+              company: company.name,
+              location: locationName,
               commodity: commodityName,
-              group: company?.name || id,
-              consignee: "",
-              origin: locationName,
-              quantity: String(savedRate?.quantity ?? ""),
-              rate: String(rate),
-              endTime: `${today} ${time}`,
-            }
-          );
-        } catch (messageError) {
-          console.error("Failed to send rate SMS:", messageError);
-        }
-      });
+            })
+              .select("quantity")
+              .lean()
+          : null;
+        notificationDelivery = await queueRateUpdateNotification({
+          commodity: commodityName,
+          group: company?.name || id,
+          consignee: "",
+          origin: locationName,
+          quantity: String(savedRate?.quantity ?? ""),
+          rate: String(rate),
+          endTime: `${today} ${time}`,
+        });
+      } catch (messageError) {
+        console.error("Failed to prepare Rate update notification:", messageError);
+        notificationDelivery = {
+          ...notificationDelivery,
+          status: "failed",
+          error:
+            messageError.message ||
+            "Failed to prepare Rate update notification",
+        };
+      }
     }
 
     return NextResponse.json(
       {
         success: true,
         message: "Rate updated successfully",
-        notificationDelivery: { queued: true },
+        notificationDelivery,
       },
       { status: 200 },
     );

@@ -5,8 +5,8 @@ import React, { Suspense } from "react";
 export default function TradeModeSelector({ onSelect }) {
   return (
     <Suspense fallback={<div className="text-center">Loading...</div>}>
-      <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/40 dark:bg-black/70">
-        <div className="w-full max-w-sm mx-auto rounded-xl bg-white dark:bg-gray-900 p-6 shadow-lg text-center space-y-4">
+      <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/40 p-4 dark:bg-black/70">
+        <div className="mx-auto w-full min-w-0 max-w-sm space-y-4 rounded-xl bg-white p-5 text-center shadow-lg dark:bg-gray-900 sm:p-6">
           <p className="text-lg font-semibold text-gray-700 dark:text-gray-200">
             Select Trade Mode
           </p>

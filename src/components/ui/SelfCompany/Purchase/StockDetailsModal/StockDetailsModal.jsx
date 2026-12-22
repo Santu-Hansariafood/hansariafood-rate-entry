@@ -369,7 +369,7 @@ const StockDetailsModal = ({ details, onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-40 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-2xl shadow-2xl w-[95%] max-w-6xl mx-auto p-4 sm:p-6 relative animate-fadeIn max-h-[90vh] overflow-y-auto">
+      <div className="relative mx-auto max-h-[calc(100dvh-2rem)] w-[95%] min-w-0 max-w-6xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 text-gray-900 shadow-2xl animate-fadeIn dark:bg-gray-900 dark:text-gray-100 sm:p-6">
         <button
           className="absolute top-3 right-3 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition"
           onClick={onClose}
@@ -377,12 +377,12 @@ const StockDetailsModal = ({ details, onClose }) => {
           <X className="w-6 h-6" />
         </button>
 
-        <h4 className="text-xl font-semibold mb-4 flex items-center gap-2 border-b border-gray-200 dark:border-gray-700 pb-2">
+        <h4 className="mb-4 flex min-w-0 flex-wrap items-center gap-2 border-b border-gray-200 pb-2 pr-8 text-base font-semibold dark:border-gray-700 sm:text-xl">
           {type === "purchase" ? "Purchase" : "Sale"} Details – {commodity} (
           {unit})
         </h4>
 
-        <div className="max-h-[500px] overflow-y-auto rounded-md border border-gray-100 dark:border-gray-700 relative">
+        <div className="relative max-h-[min(500px,60dvh)] min-w-0 overflow-auto overscroll-contain rounded-md border border-gray-100 dark:border-gray-700">
           <table className="w-full text-sm">
             <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0">
               <tr>

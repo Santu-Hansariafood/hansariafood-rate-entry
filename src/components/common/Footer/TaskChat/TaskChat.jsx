@@ -148,7 +148,7 @@ const TaskChat = () => {
         onClick={() => setIsOpen(!isOpen)}
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
-        className="fixed bottom-24 right-6 z-[60] flex items-center justify-center w-14 h-14 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 text-white rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:shadow-[0_8px_30px_rgb(79,70,229,0.3)] border border-white/20 backdrop-blur-sm transition-all duration-300"
+        className="fixed bottom-[calc(var(--bottom-nav-height)_+_var(--safe-bottom)_+_5rem)] right-4 z-[60] flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 text-white shadow-[0_8px_30px_rgb(0,0,0,0.12)] backdrop-blur-sm transition-all duration-300 hover:shadow-[0_8px_30px_rgb(79,70,229,0.3)] sm:bottom-48 sm:right-6"
         title="Assign Tasks"
       >
         <ListTodo size={26} strokeWidth={2} />
@@ -164,7 +164,7 @@ const TaskChat = () => {
             initial={{ opacity: 0, y: 50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 50, scale: 0.9 }}
-            className="fixed bottom-40 right-4 sm:right-6 z-50 w-[calc(100%-32px)] sm:w-full sm:max-w-md bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-800 overflow-hidden flex flex-col max-h-[80vh] sm:max-h-[500px]"
+            className="fixed bottom-[calc(var(--bottom-nav-height)_+_var(--safe-bottom)_+_9rem)] right-4 z-50 flex max-h-[calc(100dvh-var(--header-height)-var(--safe-top)-var(--bottom-nav-height)-var(--safe-bottom)-10rem)] w-[calc(100%-32px)] min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-900 sm:bottom-64 sm:right-6 sm:max-h-[calc(100dvh-var(--header-height)-var(--safe-top)-17rem)] sm:w-full sm:max-w-md"
           >
             <div className="p-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white flex justify-between items-center">
               <h3 className="font-bold text-lg">Team Tasks</h3>

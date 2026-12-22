@@ -1,11 +1,11 @@
-import { NextResponse, after } from "next/server";
+import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import Rate from "@/models/Rate";
 import RateHistory from "@/models/RateHistory";
 import ManageCompany from "@/models/ManageCompany";
 import { verifyApiKey } from "@/middleware/apiKeyMiddleware/apiKeyMiddleware";
 import { emitNotification } from "@/lib/socket";
-import { sendRateUpdateSms } from "@/lib/hansariaMessages";
+import { queueRateUpdateNotification } from "@/lib/hansariaMessages";
 import { rateLimitGuard } from "@/lib/apiUtils";
 import {
   getGroupNamesByCompanyNames,
@@ -256,7 +256,6 @@ export async function POST(req) {
       console.warn("Failed to emit notification:", socketErr.message);
     }
 
-    // Delivery happens after the response is flushed so the save stays snappy.
     const notificationPayload = {
       commodity: cleanCommodity,
       group: cleanCompany,
@@ -266,23 +265,13 @@ export async function POST(req) {
       rate: String(numericNewRate),
       endTime: `${todayStr} ${currentTime}`,
     };
-
-    after(async () => {
-      try {
-        await sendRateUpdateSms(notificationPayload);
-      } catch (messageError) {
-        console.error("Failed to send rate SMS:", messageError);
-      }
-    });
+    const notificationDelivery =
+      await queueRateUpdateNotification(notificationPayload);
 
     return NextResponse.json(
       {
         message: "Rate saved successfully!",
-        notificationDelivery: {
-          queued: true,
-          status: "queued",
-          deliveryConfirmed: false,
-        },
+        notificationDelivery,
       },
       { status: 200 },
     );
@@ -500,7 +489,6 @@ export async function PUT(req) {
     const todayStr = istDateFormatter.format(now);
     const updateTime = istTimeFormatter.format(now);
 
-    // Delivery happens after the response is flushed so the update stays snappy.
     const notificationPayload = {
       commodity: cleanCommodity,
       group: cleanCompany,
@@ -510,23 +498,13 @@ export async function PUT(req) {
       rate: String(Number(newRate)),
       endTime: `${todayStr} ${updateTime}`,
     };
-
-    after(async () => {
-      try {
-        await sendRateUpdateSms(notificationPayload);
-      } catch (messageError) {
-        console.error("Failed to send rate SMS:", messageError);
-      }
-    });
+    const notificationDelivery =
+      await queueRateUpdateNotification(notificationPayload);
 
     return NextResponse.json(
       {
         message: "Rate updated successfully!",
-        notificationDelivery: {
-          queued: true,
-          status: "queued",
-          deliveryConfirmed: false,
-        },
+        notificationDelivery,
       },
       { status: 200 },
     );

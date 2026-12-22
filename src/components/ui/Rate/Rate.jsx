@@ -226,8 +226,8 @@ export default function Rate() {
 
   const renderRateTable = (
     <Suspense fallback={<Loading />}>
-      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2 sm:p-4">
-        <div className="bg-white dark:bg-gray-900 p-4 sm:p-6 rounded-xl shadow-2xl w-full max-w-4xl relative transition-all">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4">
+      <div className="relative max-h-[calc(100dvh-1rem)] min-w-0 w-full max-w-4xl overflow-y-auto overscroll-contain rounded-xl bg-white p-4 shadow-2xl transition-all dark:bg-gray-900 sm:max-h-[calc(100dvh-2rem)] sm:p-6">
           <button
             onClick={() => setSelectedCompany(null)}
             className="absolute top-3 right-3 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white transition"
@@ -271,7 +271,7 @@ export default function Rate() {
                 exit={{ opacity: 0, scale: 0.9, y: 30 }}
                 transition={{ duration: 0.4, ease: "easeOut" }}
               >
-                <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl p-6 w-full max-w-3xl relative">
+                <div className="relative max-h-[calc(100dvh-2rem)] min-w-0 w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-2xl dark:bg-gray-900 sm:max-h-[calc(100dvh-3rem)] sm:p-6">
                   <button
                     onClick={() => setShowRatePopup(false)}
                     className="absolute top-3 right-3 text-gray-400 hover:text-gray-700 dark:hover:text-white transition"

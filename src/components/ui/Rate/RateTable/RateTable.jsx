@@ -13,6 +13,7 @@ import Loading from "@/components/common/Loading/Loading";
 import dynamic from "next/dynamic";
 import { useUser } from "@/context/UserContext";
 import { toTitleCase } from "@/utils/formatName/formatName";
+import { notifyRateUpdateDelivery } from "@/utils/notifyRateUpdateDelivery";
 
 let locationStateMapCache = null;
 let locationStateMapPromise = null;
@@ -240,7 +241,7 @@ export default function RateTable({
     }
 
     try {
-      await axiosInstance.post("/rate", {
+      const { data } = await axiosInstance.post("/rate", {
         company: selectedCompany,
         location: rateToSave.location,
         newRate: parsedRate,
@@ -251,9 +252,7 @@ export default function RateTable({
         others: rateToSave.others || "",
       });
 
-      toast.success(
-        "Rate saved. Notification queued; delivery is not yet confirmed."
-      );
+      notifyRateUpdateDelivery(data.notificationDelivery);
       setEditIndex(null);
       // Trigger notification update
       if (typeof window !== "undefined") {

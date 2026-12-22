@@ -22,7 +22,7 @@ const Footer = () => {
         transition={{ duration: 0.6, ease: "easeOut" }}
         viewport={{ once: true }}
         className="
-          relative overflow-hidden mt-4 md:mt-6
+          relative w-full min-w-0 overflow-hidden mt-4 md:mt-6
           bg-gradient-to-b from-neutral-950 via-black to-neutral-950
           text-white
         "

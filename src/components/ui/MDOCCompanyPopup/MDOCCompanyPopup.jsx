@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { X, ChevronDown, ChevronUp, MapPin, Truck, IndianRupee } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 import Loading from "@/components/common/Loading/Loading";
+import { notifyRateUpdateDelivery } from "@/utils/notifyRateUpdateDelivery";
 
 const InputBox = dynamic(() => import("@/components/common/InputBox/InputBox"));
 
@@ -93,7 +94,11 @@ export default function MDOCCompanyPopup({ isOpen, onClose, data, onRateUpdate }
         tempRate: item.tempRate,
       };
 
-      await axiosInstance.post(`/ratehistory/${data._id}`, payload);
+      const { data: response } = await axiosInstance.post(
+        `/ratehistory/${data._id}`,
+        payload
+      );
+      notifyRateUpdateDelivery(response.notificationDelivery);
 
       if (onRateUpdate) {
         onRateUpdate({

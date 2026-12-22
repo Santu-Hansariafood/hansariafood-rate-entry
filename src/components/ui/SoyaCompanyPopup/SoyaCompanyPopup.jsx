@@ -7,6 +7,7 @@ import { X, ChevronDown, ChevronUp, MapPin, Truck, IndianRupee } from "lucide-re
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 import Loading from "@/components/common/Loading/Loading";
 import SoyaNotification from "../SoyaNotification/SoyaNotification";
+import { notifyRateUpdateDelivery } from "@/utils/notifyRateUpdateDelivery";
 
 const InputBox = dynamic(() => import("@/components/common/InputBox/InputBox"));
 
@@ -96,7 +97,11 @@ export default function SoyaCompanyPopup({ isOpen, onClose, data, onRateUpdate }
         tempRate: item.tempRate,
       };
 
-      await axiosInstance.post(`/ratehistory/${data._id}`, payload);
+      const { data: response } = await axiosInstance.post(
+        `/ratehistory/${data._id}`,
+        payload
+      );
+      notifyRateUpdateDelivery(response.notificationDelivery);
 
       setNotificationData({
         companyName: data.name,

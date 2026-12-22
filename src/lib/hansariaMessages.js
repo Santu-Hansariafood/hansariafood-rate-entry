@@ -406,6 +406,30 @@ export const sendRateUpdateSms = async (rate) => {
   return delivery;
 };
 
+export const queueRateUpdateNotification = async (payload) => {
+  try {
+    const delivery = await sendRateUpdateSms(payload);
+    return {
+      ...delivery,
+      status: delivery.queued ? "queued" : "skipped",
+      deliveryConfirmed: false,
+    };
+  } catch (error) {
+    console.error("Failed to queue Rate update in HansariaConnect:", error);
+    const queuedRecipients = error.queuedRecipients || 0;
+    return {
+      queued: queuedRecipients > 0,
+      status: queuedRecipients > 0 ? "partially_queued" : "failed",
+      deliveryConfirmed: false,
+      queuedRecipients,
+      failedRecipients: error.failedRecipients || 0,
+      skipped: error.skipped || 0,
+      jobs: error.jobs || [],
+      error: error.message || "Failed to queue Rate update in HansariaConnect",
+    };
+  }
+};
+
 export const sendSaudaUpdateSms = ({
   company,
   date,

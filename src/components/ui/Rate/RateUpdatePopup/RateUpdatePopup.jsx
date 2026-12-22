@@ -76,7 +76,7 @@ const RateUpdatePopup = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 sm:p-6"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm sm:p-6"
             onClick={() => setOpen(false)}
           >
             <motion.div
@@ -84,9 +84,7 @@ const RateUpdatePopup = () => {
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 50 }}
               transition={{ duration: 0.3 }}
-              className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl 
-                   w-full max-w-7xl 
-                   max-h-[95vh] flex flex-col border border-gray-200 dark:border-gray-700 overflow-hidden"
+              className="flex max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-7xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900 sm:max-h-[calc(100dvh-3rem)]"
               onClick={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"

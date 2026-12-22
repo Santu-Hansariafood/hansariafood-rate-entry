@@ -302,7 +302,7 @@ export default function RootLayout({ children }) {
               <SocketProvider>
                 <Header className="fixed top-0 w-full z-50 bg-white shadow-md" />
 
-                <main className="flex-1 shell-top">
+                <main className="min-w-0 w-full flex-1 shell-top">
                   {children}
                   <Toaster
                     position="top-right"

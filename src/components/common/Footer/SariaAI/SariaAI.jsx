@@ -412,7 +412,7 @@ const SariaAI = () => {
             initial={{ opacity: 0, y: 50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 50, scale: 0.9 }}
-            className="fixed right-4 bottom-[calc(var(--bottom-nav-height)_+_var(--safe-bottom)_+_4.5rem)] sm:bottom-48 sm:right-6 z-50 w-[calc(100%-32px)] sm:w-full sm:max-w-md bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-800 overflow-hidden flex flex-col max-h-[80vh] sm:max-h-[550px]"
+            className="fixed right-4 bottom-[calc(var(--bottom-nav-height)_+_var(--safe-bottom)_+_4.5rem)] sm:bottom-48 sm:right-6 z-50 flex max-h-[calc(100dvh-var(--header-height)-var(--safe-top)-var(--bottom-nav-height)-var(--safe-bottom)-5.5rem)] w-[calc(100%-32px)] min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-900 sm:max-h-[calc(100dvh-var(--header-height)-var(--safe-top)-13rem)] sm:w-full sm:max-w-md"
           >
             <div className="p-3 sm:p-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex justify-between items-center">
               <div className="flex items-center gap-3">

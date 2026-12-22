@@ -36,7 +36,7 @@ npm start
 
 ## HansariaConnect notifications
 
-Configure these server-side environment variables for Rate and Sauda SMS.
+Configure these server-side environment variables for Rate and Sauda messages.
 Keep the API key out of client-side code and source control:
 
 ```env
@@ -58,9 +58,10 @@ registered recipient.
 sender. Add the values to the deployment's server environment or `.env.local`,
 then restart the server.
 
-Rate saves return `notificationDelivery.status: "queued"` while the bulk job is
-submitted in the background; inspect server logs for job IDs or submission
-failures.
+Rate saves wait for the bulk submission response and return the actual
+`notificationDelivery` status, recipient counts, and any queueing error. A
+`"queued"` status means HansariaConnect accepted the job, not that every
+recipient received the in-app message.
 The latest Rate notification job is also saved on its Rate record. `GET /api/rate`
 returns its queued status, timestamp, recipient counts, and job IDs; status URLs
 remain server-side.
