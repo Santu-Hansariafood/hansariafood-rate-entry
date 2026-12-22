@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
 import { toast } from "@/utils/toast/toast";
 import { X, Building2, CheckCircle, AlertTriangle, Info } from "lucide-react";
 import { motion } from "framer-motion";
@@ -11,27 +13,26 @@ import Loading from "@/components/common/Loading/Loading";
 import InputBox from "@/components/common/InputBox/InputBox";
 
 const SelfCompany = () => {
-  const [companies, setCompanies] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const debouncedSearch = useDebouncedValue(searchTerm.trim());
+  const companiesQuery = useQuery({
+    queryKey: ["self-companies", debouncedSearch],
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const response = await axiosInstance.get("/managecompany", {
+        signal,
+        params: { self: true, limit: 50, search: debouncedSearch },
+      });
+      return response.data?.companies || [];
+    },
+  });
+  const companies = companiesQuery.data || [];
 
   const [mode, setMode] = useState("combined");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
-
-  const fetchSelfCompanies = async () => {
-    try {
-      setLoading(true);
-      const res = await axiosInstance.get("/managecompany?self=true&limit=50");
-      setCompanies(res.data?.companies || []);
-    } catch (error) {
-      console.error("Error fetching self companies:", error);
-      toast.error(error.response?.data?.error || "Failed to fetch companies");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const clearFilters = () => {
     setMode("combined");
@@ -40,15 +41,13 @@ const SelfCompany = () => {
   };
 
   useEffect(() => {
-    fetchSelfCompanies();
-  }, []);
-
-  // Filtered companies by search
-  const filteredCompanies = useMemo(() => {
-    return companies.filter((c) =>
-      c.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [companies, searchTerm]);
+    if (companiesQuery.error) {
+      console.error("Error fetching self companies:", companiesQuery.error);
+      toast.error(
+        companiesQuery.error.response?.data?.error || "Failed to fetch companies",
+      );
+    }
+  }, [companiesQuery.error]);
 
   // Status mapping with icons
   const getStatus = (company) => {
@@ -84,15 +83,15 @@ const SelfCompany = () => {
         />
       </div>
 
-      {loading ? (
+      {companiesQuery.isPending ? (
         <Loading />
-      ) : filteredCompanies.length === 0 ? (
+      ) : companies.length === 0 ? (
         <p className="text-gray-500 dark:text-gray-400 text-center mt-6">
           No self companies found.
         </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-6">
-          {filteredCompanies.map((company) => {
+          {companies.map((company) => {
             const { bg, icon } = getStatus(company);
             return (
               <motion.button

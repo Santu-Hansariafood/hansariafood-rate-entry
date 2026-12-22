@@ -1,16 +1,18 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
+import { toast } from "@/utils/toast/toast";
 
 export function useCommodityList() {
-  const [commodities, setCommodities] = useState([]);
   const [selectedCommodity, setSelectedCommodity] = useState(null);
   const [modal, setModal] = useState({ open: false, type: "", data: null });
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalEntries, setTotalEntries] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(searchQuery.trim());
+  const queryClient = useQueryClient();
 
   const openModal = useCallback((type, data = null) => {
     setModal({ open: true, type, data });
@@ -20,62 +22,66 @@ export function useCommodityList() {
     setModal({ open: false, type: "", data: null });
   }, []);
 
+  const query = useQuery({
+    queryKey: ["commodities", currentPage, debouncedQuery],
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: "10",
+        q: debouncedQuery,
+      });
+      const response = await axiosInstance.get(`/commodity?${params}`, {
+        signal,
+      });
+      return response.data;
+    },
+  });
+  const commodities = query.data?.commodities || [];
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebouncedQuery(searchQuery);
-      setCurrentPage(1);
-    }, 1000);
-    return () => clearTimeout(timeout);
-  }, [searchQuery]);
-
-  const fetchCommodities = useCallback(async () => {
-    try {
-      const response = await axiosInstance.get(
-        `/commodity?page=${currentPage}&limit=10&q=${encodeURIComponent(
-          debouncedQuery
-        )}`
-      );
-      setCommodities(response.data.commodities || []);
-      setTotalEntries(response.data.total);
-    } catch (error) {
-      console.error("Error fetching commodities", error);
+    if (query.error) {
+      console.error("Error fetching commodities:", query.error);
+      toast.error("Failed to fetch commodities");
     }
-  }, [currentPage, debouncedQuery]);
+  }, [query.error]);
 
-  useEffect(() => {
-    fetchCommodities();
-  }, [fetchCommodities]);
+  const handleSearchChange = useCallback((value) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  }, []);
+
+  const fetchCommodities = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["commodities"] }),
+    [queryClient],
+  );
 
   const handleEdit = useCallback(
-    (index, newName) => {
+    async (index, newName) => {
       const id = commodities[index]._id;
-      axiosInstance
-        .put(`/commodity/${id}`, { name: newName })
-        .then((res) => {
-          const updated = [...commodities];
-          updated[index] = res.data.commodity;
-          setCommodities(updated);
-          closeModal();
-        })
-        .catch((error) => console.error("Error updating commodity", error));
+      try {
+        await axiosInstance.put(`/commodity/${id}`, { name: newName });
+        await queryClient.invalidateQueries({ queryKey: ["commodities"] });
+        closeModal();
+      } catch (error) {
+        console.error("Error updating commodity", error);
+      }
     },
-    [commodities, closeModal]
+    [commodities, closeModal, queryClient],
   );
 
   const handleDelete = useCallback(
-    (index) => {
+    async (index) => {
       const id = commodities[index]._id;
-      axiosInstance
-        .delete(`/commodity/${id}`)
-        .then(() => {
-          const updated = [...commodities];
-          updated.splice(index, 1);
-          setCommodities(updated);
-          closeModal();
-        })
-        .catch((error) => console.error("Error deleting commodity", error));
+      try {
+        await axiosInstance.delete(`/commodity/${id}`);
+        await queryClient.invalidateQueries({ queryKey: ["commodities"] });
+        closeModal();
+      } catch (error) {
+        console.error("Error deleting commodity", error);
+      }
     },
-    [commodities, closeModal]
+    [commodities, closeModal, queryClient],
   );
 
   const handleView = useCallback((commodity) => {
@@ -87,9 +93,11 @@ export function useCommodityList() {
     selectedCommodity,
     modal,
     currentPage,
-    totalEntries,
+    totalEntries: query.data?.total || 0,
+    loading: query.isPending,
+    isFetching: query.isFetching,
     searchQuery,
-    setSearchQuery,
+    setSearchQuery: handleSearchChange,
     setCurrentPage,
     handleEdit,
     handleDelete,

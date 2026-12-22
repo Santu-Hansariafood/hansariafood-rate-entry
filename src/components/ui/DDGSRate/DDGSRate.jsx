@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useState, useCallback } from "react";
+import { Suspense, useState } from "react";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 import { motion } from "framer-motion";
 import { Building2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Loading from "@/components/common/Loading/Loading";
 import useRateNotifications from "@/hooks/useRateNotifications/useRateNotifications";
+import useRateCompanySearch from "@/hooks/Rate/useRateCompanySearch";
 
 const ManageDDGSVisibility = dynamic(() =>
   import("../DDGS/ManageDDGSVisibility/ManageDDGSVisibility")
@@ -23,9 +24,6 @@ const DDGSNotificationsPanel = dynamic(() =>
 );
 
 export default function DDGSRate() {
-  const [companies, setCompanies] = useState([]);
-  const [loading, setLoading] = useState(false);
-  
   const { notifications, refreshNotifications } = useRateNotifications("DDGS");
 
   const [popupOpen, setPopupOpen] = useState(false);
@@ -34,37 +32,15 @@ export default function DDGSRate() {
   const [showRateList, setShowRateList] = useState(true);
 
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const { companies, loading } = useRateCompanySearch(
+    "ddgs",
+    search,
+    showRateList,
+  );
 
   const handleRateUpdate = () => {
     refreshNotifications();
   };
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search);
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  const fetchCompanies = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      const res = await axiosInstance.get("/ddgscompany", {
-        params: {
-          search: debouncedSearch || undefined,
-        },
-      });
-
-      setCompanies(res.data?.companies || []);
-    } catch (error) {
-      console.error("Error fetching companies:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [debouncedSearch]);
 
   const openPopup = async (id) => {
     try {
@@ -75,10 +51,6 @@ export default function DDGSRate() {
       console.error("Error fetching company details:", err);
     }
   };
-
-  useEffect(() => {
-    if (showRateList) fetchCompanies();
-  }, [fetchCompanies, showRateList]);
 
   return (
     <Suspense fallback={<Loading />}>

@@ -4,6 +4,7 @@ import SaudaEntry from "@/models/SaudaEntry";
 import Seller from "@/models/Seller";
 import { verifyApiKey } from "@/middleware/apiKeyMiddleware/apiKeyMiddleware";
 import { rateLimitGuard } from "@/lib/apiUtils";
+import { escapeRegex } from "@/lib/companyGroupUtils";
 
 export const revalidate = 300; // Cache for 5 minutes
 
@@ -26,6 +27,7 @@ export async function GET(req) {
 
     const { searchParams } = new URL(req.url);
     const sellerName = searchParams.get("sellerName");
+    const sellerSearch = searchParams.get("search")?.trim() || "";
     const companyName = searchParams.get("companyName");
     const selectedDate = searchParams.get("date");
     const selectedMonth = searchParams.get("month");
@@ -36,13 +38,22 @@ export async function GET(req) {
     const skip = (page - 1) * pageSize;
 
     if (!sellerName && !companyName) {
-      const allSellers = await Seller.find({
-        sellerName: { $nin: [null, ""] },
-      })
-        .select("sellerName -_id")
-        .collation({ locale: "en", strength: 2 })
-        .sort({ sellerName: 1 })
-        .lean();
+      const sellerFilter = {
+        sellerName: {
+          $nin: [null, ""],
+          ...(sellerSearch
+            ? { $regex: escapeRegex(sellerSearch), $options: "i" }
+            : {}),
+        },
+      };
+      const [allSellers, totalSellers] = await Promise.all([
+        Seller.find(sellerFilter)
+          .select("sellerName -_id")
+          .collation({ locale: "en", strength: 2 })
+          .sort({ sellerName: 1 })
+          .lean(),
+        Seller.countDocuments({ sellerName: { $nin: [null, ""] } }),
+      ]);
 
       const sellerNames = allSellers.map((s) => s.sellerName);
 
@@ -122,7 +133,8 @@ export async function GET(req) {
               commodities: stats.commodities || [],
             };
           }),
-          totalSellers: allSellers.length,
+          totalSellers,
+          matchedSellers: allSellers.length,
         },
         { status: 200 },
       );

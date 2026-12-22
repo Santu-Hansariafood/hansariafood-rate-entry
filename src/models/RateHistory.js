@@ -63,6 +63,7 @@ const RateHistorySchema = new mongoose.Schema(
 
 RateHistorySchema.index({ commodity: 1 });
 RateHistorySchema.index({ "history.date": 1 });
+RateHistorySchema.index({ companyId: 1, "history.date": 1 });
 
 export default mongoose.models.RateHistory ||
   mongoose.model("RateHistory", RateHistorySchema);

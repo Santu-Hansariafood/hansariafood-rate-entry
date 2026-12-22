@@ -1,17 +1,19 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "@/utils/toast/toast";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 import { validationPatterns } from "@/utils/validationPatterns/validationPatterns";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
 
 const ITEMS_PER_PAGE = 10;
 
 const useSellerList = () => {
-  const [sellers, setSellers] = useState([]);
-  const [totalSellers, setTotalSellers] = useState(0);
-  const [companies, setCompanies] = useState([]);
-  const [companyOptions, setCompanyOptions] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -19,113 +21,95 @@ const useSellerList = () => {
   const [selectedSeller, setSelectedSeller] = useState(null);
   const [formData, setFormData] = useState({ sellerName: "", companies: [] });
   const [saving, setSaving] = useState(false);
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 350);
+  const queryClient = useQueryClient();
 
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  useEffect(() => {
-    const timeoutId = setTimeout(() => setDebouncedSearch(searchQuery), 350);
-    return () => clearTimeout(timeoutId);
-  }, [searchQuery]);
-  const requestAbortRef = useRef(null);
-
-  const fetchSellers = useCallback(
-    async (page, query) => {
-      try {
-        if (requestAbortRef.current) {
-          requestAbortRef.current.abort();
-        }
-        const controller = new AbortController();
-        requestAbortRef.current = controller;
-
-        const res = await axiosInstance.get("/seller", {
-          signal: controller.signal,
-          params: {
-            page,
-            limit: ITEMS_PER_PAGE,
-            search: query || "",
-          },
-        });
-
-        if (res.data && Array.isArray(res.data.sellers)) {
-          const companiesSnapshot = companies;
-          const processedSellers = res.data.sellers.map((seller) => {
-            let processedCompanies = [];
-
-            if (seller.companies && Array.isArray(seller.companies)) {
-              if (typeof seller.companies[0] === "string") {
-                processedCompanies = seller.companies.map((name) => ({ name }));
-              } else if (typeof seller.companies[0] === "object") {
-                processedCompanies = seller.companies.map((company) => {
-                  if (company.name) return { name: company.name };
-                  if (company.companyId) {
-                    const match = companiesSnapshot.find(
-                      (c) => c._id === company.companyId
-                    );
-                    return { name: match?.name || "Unknown" };
-                  }
-                  return { name: "Unknown" };
-                });
-              }
-            }
-            return { ...seller, companies: processedCompanies };
-          });
-
-          setSellers(processedSellers);
-          setTotalSellers(res.data.total || 0);
-        }
-      } catch (error) {
-        if (error?.name === "CanceledError" || error?.code === "ERR_CANCELED") {
-          return;
-        }
-        console.error(error);
-        toast.error("Failed to load sellers");
-      }
-    },
-    [companies]
-  );
-
-  const fetchCompanies = useCallback(async () => {
-    try {
-      const res = await axiosInstance.get("/companies", {
+  const companiesQuery = useQuery({
+    queryKey: ["seller-company-options"],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const response = await axiosInstance.get("/companies", {
         params: { limit: "all" },
       });
+      return response.data?.companies || [];
+    },
+  });
+  const companies = companiesQuery.data || [];
+  const companyOptions = useMemo(() => {
+    return companies
+      .filter((company) =>
+        Array.isArray(company.type) && company.type.includes("seller")
+      )
+      .sort((a, b) =>
+        (a?.name || "").localeCompare(b?.name || "")
+      )
+      .map((company) => ({
+        label: company?.name || "Unknown",
+        value: company?.name || "Unknown",
+      }));
+  }, [companies]);
 
-      if (res.data && Array.isArray(res.data.companies)) {
-        setCompanies(res.data.companies);
+  const sellersQuery = useQuery({
+    queryKey: ["sellers", currentPage, ITEMS_PER_PAGE, debouncedSearch],
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const response = await axiosInstance.get("/seller", {
+        signal,
+        params: {
+          page: currentPage,
+          limit: ITEMS_PER_PAGE,
+          search: debouncedSearch,
+        },
+      });
+      return response.data;
+    },
+  });
+  const sellers = useMemo(
+    () =>
+      (sellersQuery.data?.sellers || []).map((seller) => {
+        const sellerCompanies = Array.isArray(seller.companies)
+          ? seller.companies
+          : [];
+        return {
+          ...seller,
+          companies: sellerCompanies.map((company) => {
+            if (typeof company === "string") return { name: company };
+            if (company?.name) return { name: company.name };
+            if (company?.companyId) {
+              const match = companies.find(
+                (item) => item._id === company.companyId,
+              );
+              return { name: match?.name || "Unknown" };
+            }
+            return { name: "Unknown" };
+          }),
+        };
+      }),
+    [companies, sellersQuery.data?.sellers],
+  );
+  const totalSellers = sellersQuery.data?.total || 0;
 
-        const sellerCompanies = res.data.companies.filter(
-          (c) => Array.isArray(c.type) && c.type.includes("seller")
-        );
-        const sorted = sellerCompanies.sort((a, b) =>
-          (a?.name || "").localeCompare(b?.name || "")
-        );
-        
-        setCompanyOptions(
-          sorted.map((c) => ({
-            label: c?.name || "Unknown",
-            value: c?.name || "Unknown",
-          }))
-        );
-      }
-    } catch (error) {
-      console.error(error);
+  useEffect(() => {
+    if (sellersQuery.error) {
+      console.error("Failed to load sellers:", sellersQuery.error);
+      toast.error("Failed to load sellers");
+    }
+    if (companiesQuery.error) {
+      console.error("Failed to load companies:", companiesQuery.error);
       toast.error("Failed to load companies");
     }
+  }, [companiesQuery.error, sellersQuery.error]);
+
+  const handlePageChange = useCallback((page) => setCurrentPage(page), []);
+  const handleSearchChange = useCallback((value) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
   }, []);
-
-  useEffect(() => {
-    fetchCompanies();
-  }, [fetchCompanies]);
-
-  useEffect(() => {
-    fetchSellers(currentPage, debouncedSearch);
-    return () => {
-      if (requestAbortRef.current) {
-        requestAbortRef.current.abort();
-      }
-    };
-  }, [currentPage, debouncedSearch, fetchSellers]);
-
-  const handlePageChange = (page) => setCurrentPage(page);
+  const refreshSellers = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["sellers"] }),
+    [queryClient],
+  );
 
   const handleEdit = (seller) => {
     setEditMode(true);
@@ -168,7 +152,7 @@ const useSellerList = () => {
     if (nextPage !== currentPage) {
       setCurrentPage(nextPage);
     } else {
-      await fetchSellers(nextPage, debouncedSearch);
+      await refreshSellers();
     }
   };
 
@@ -240,7 +224,7 @@ const useSellerList = () => {
         toast.success("Seller updated successfully");
         setModalOpen(false);
         setEditMode(false);
-        await fetchSellers(currentPage, debouncedSearch);
+        await refreshSellers();
       } else {
         throw new Error("Update failed");
       }
@@ -267,13 +251,15 @@ const useSellerList = () => {
     setFormData,
     setModalOpen,
     setEditMode,
-    setSearchQuery,
+    setSearchQuery: handleSearchChange,
     handlePageChange,
     handleEdit,
     handleView,
     handleDelete,
     handleSaveEdit,
     saving,
+    loading: sellersQuery.isPending,
+    isFetching: sellersQuery.isFetching,
     ITEMS_PER_PAGE,
   };
 };

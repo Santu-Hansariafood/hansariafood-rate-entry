@@ -43,9 +43,17 @@ export async function GET(req) {
       );
     }
 
-    const filter = search
-      ? { name: { $regex: escapeRegex(search), $options: "i" } }
-      : {};
+    const filter = {};
+    if (search) {
+      const searchRegex = new RegExp(escapeRegex(search), "i");
+      const matchingCompanies = await Company.find({ name: searchRegex })
+        .select("_id")
+        .lean();
+      filter.$or = [
+        { name: searchRegex },
+        { companies: { $in: matchingCompanies.map((company) => company._id) } },
+      ];
+    }
     if (onlyWithRateToday) {
       const today = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Kolkata",

@@ -3,7 +3,6 @@
 import React, { Suspense } from "react";
 import dynamic from "next/dynamic";
 import Loading from "@/components/common/Loading/Loading";
-import useSellerList from "@/hooks/TopSaudaList/useSellerList";
 import useSaudaDetails from "@/hooks/TopSaudaList/useSaudaDetails";
 import useSellerSearch from "@/hooks/TopSaudaList/useSellerSearch";
 import usePagination from "@/hooks/TopSaudaList/usePagination";
@@ -17,7 +16,6 @@ const SaudaDetails = dynamic(() => import("./SaudaDetails/SaudaDetails"));
 const ReportGraph = dynamic(() => import("./ReportGraph/ReportGraph"));
 
 const TopSaudaList = () => {
-  const { sellers } = useSellerList();
   const {
     saudaDetails,
     selectedSeller,
@@ -34,7 +32,8 @@ const TopSaudaList = () => {
     filteredSellers,
     searchCount,
     totalCount,
-  } = useSellerSearch(sellers);
+    loading: sellersLoading,
+  } = useSellerSearch();
 
   const { currentPage, goToPage, resetToFirstPage } = usePagination(10);
 
@@ -71,6 +70,7 @@ const TopSaudaList = () => {
               onSellerClick={handleSellerClick}
               searchCount={searchCount}
               totalCount={totalCount}
+              loading={sellersLoading}
             />
 
             <SaudaDetails

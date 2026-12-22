@@ -13,6 +13,7 @@ import SariaAI from "@/components/common/Footer/SariaAI/SariaAI";
 import AuthWrapper from "@/components/AuthWrapper/AuthWrapper";
 import BottomNav from "@/components/common/BottomNav/BottomNav";
 import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
+import QueryProvider from "@/components/QueryProvider/QueryProvider";
 
 const geistSans = Geist({
   variable: "--font-body",
@@ -303,7 +304,7 @@ export default function RootLayout({ children }) {
                 <Header className="fixed top-0 w-full z-50 bg-white shadow-md" />
 
                 <main className="min-w-0 w-full flex-1 shell-top">
-                  {children}
+                  <QueryProvider>{children}</QueryProvider>
                   <Toaster
                     position="top-right"
                     toastOptions={{

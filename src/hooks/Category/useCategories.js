@@ -1,67 +1,73 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
+import { toast } from "@/utils/toast/toast";
 
 const useCategories = () => {
-  const [categories, setCategories] = useState([]);
-  const [totalEntries, setTotalEntries] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+  const debouncedSearchQuery = useDebouncedValue(searchQuery.trim());
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-      setCurrentPage(1);
-    }, 1000);
+  const query = useQuery({
+    queryKey: ["categories", currentPage, debouncedSearchQuery],
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: "10",
+        search: debouncedSearchQuery,
+      });
+      useEffect(() => {
+        if (query.error) {
+          console.error("Error fetching categories:", query.error);
+          toast.error("Failed to fetch categories");
+        }
+      }, [query.error]);
+      const response = await axiosInstance.get(`/categories?${params}`, {
+        signal,
+      });
+      return response.data;
+    },
+  });
 
-    return () => clearTimeout(handler);
-  }, [searchQuery]);
-
-  const fetchCategories = useCallback(async (page = 1, search = "") => {
-    try {
-      const res = await axiosInstance.get(
-        `/categories?page=${page}&limit=10&search=${encodeURIComponent(search)}`
-      );
-      setCategories(res.data.categories || []);
-      setTotalEntries(res.data.total);
-    } catch (error) {
-      console.error("Error fetching categories", error);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchCategories(currentPage, debouncedSearchQuery);
-  }, [fetchCategories, currentPage, debouncedSearchQuery]);
+  const fetchCategories = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["categories"] }),
+    [queryClient],
+  );
 
   const updateCategory = useCallback(
     async (index, newName) => {
-      const id = categories[index]._id;
+      const id = query.data?.categories?.[index]?._id;
+      if (!id) return;
       const res = await axiosInstance.put(`/categories/${id}`, {
         name: newName,
       });
-      const updated = [...categories];
-      updated[index].name = res.data.category.name;
-      setCategories(updated);
+      await queryClient.invalidateQueries({ queryKey: ["categories"] });
+      return res.data.category;
     },
-    [categories]
+    [query.data, queryClient],
   );
 
   const deleteCategory = useCallback(
     async (index) => {
-      const id = categories[index]._id;
+      const id = query.data?.categories?.[index]?._id;
+      if (!id) return;
       await axiosInstance.delete(`/categories/${id}`);
-      const updated = [...categories];
-      updated.splice(index, 1);
-      setCategories(updated);
+      await queryClient.invalidateQueries({ queryKey: ["categories"] });
     },
-    [categories]
+    [query.data, queryClient],
   );
 
   return {
-    categories,
-    totalEntries,
+    categories: query.data?.categories || [],
+    totalEntries: query.data?.total || 0,
+    loading: query.isPending,
+    isFetching: query.isFetching,
     currentPage,
     setCurrentPage,
     searchQuery,

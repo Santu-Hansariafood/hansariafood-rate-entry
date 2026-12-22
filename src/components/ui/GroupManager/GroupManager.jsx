@@ -10,6 +10,12 @@ import {
   Trash2,
 } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
 import Modal from "@/components/common/Modal/Modal";
 import Pagination from "@/components/common/Pagination/Pagination";
 import Table from "@/components/common/Tables/Tables";
@@ -25,7 +31,6 @@ function getErrorMessage(error) {
 }
 
 function CompanyMultiSelect({
-  companies,
   selectedIds,
   onChange,
   excludedCompanyIds,
@@ -33,15 +38,24 @@ function CompanyMultiSelect({
   assignmentError,
 }) {
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const companiesQuery = useQuery({
+    queryKey: ["group-company-options", debouncedSearch],
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const response = await axiosInstance.get("/companies", {
+        signal,
+        params: { page: 1, limit: 20, search: debouncedSearch },
+      });
+      return response.data.companies || [];
+    },
+  });
+  const companies = companiesQuery.data || [];
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
   const filteredCompanies = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return companies.filter(
-      (company) =>
-        !excludedCompanyIds.has(company._id) &&
-        (!query || company.name.toLowerCase().includes(query)),
-    );
-  }, [companies, excludedCompanyIds, search]);
+    return companies.filter((company) => !excludedCompanyIds.has(company._id));
+  }, [companies, excludedCompanyIds]);
 
   return (
     <div>
@@ -56,7 +70,15 @@ function CompanyMultiSelect({
         className="mb-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       />
       <div className="max-h-52 overflow-y-auto rounded-lg border border-gray-200 p-2 dark:border-gray-700">
-        {loadingAssignments ? (
+        {companiesQuery.isPending ? (
+          <p className="px-2 py-3 text-sm text-gray-500 dark:text-gray-400">
+            Loading companies...
+          </p>
+        ) : companiesQuery.error ? (
+          <p role="alert" className="px-2 py-3 text-sm text-red-600 dark:text-red-400">
+            {getErrorMessage(companiesQuery.error)}
+          </p>
+        ) : loadingAssignments ? (
           <p className="px-2 py-3 text-sm text-gray-500 dark:text-gray-400">
             Loading group assignments...
           </p>
@@ -103,7 +125,6 @@ function GroupFields({
   onNameChange,
   selectedIds,
   onSelectedIdsChange,
-  companies,
   excludedCompanyIds,
   loadingAssignments,
   assignmentError,
@@ -129,7 +150,6 @@ function GroupFields({
         />
       </div>
       <CompanyMultiSelect
-        companies={companies}
         selectedIds={selectedIds}
         onChange={onSelectedIdsChange}
         excludedCompanyIds={excludedCompanyIds}
@@ -141,12 +161,8 @@ function GroupFields({
 }
 
 export default function GroupManager() {
-  const [groups, setGroups] = useState([]);
-  const [companies, setCompanies] = useState([]);
-  const [totalGroups, setTotalGroups] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [groupName, setGroupName] = useState("");
   const [selectedCompanyIds, setSelectedCompanyIds] = useState([]);
   const [editingGroup, setEditingGroup] = useState(null);
@@ -157,10 +173,10 @@ export default function GroupManager() {
   const [assignmentError, setAssignmentError] = useState("");
   const [viewingGroup, setViewingGroup] = useState(null);
   const [deletingGroup, setDeletingGroup] = useState(null);
-  const [loadingGroups, setLoadingGroups] = useState(true);
-  const [loadingCompanies, setLoadingCompanies] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const debouncedSearch = useDebouncedValue(searchQuery.trim());
+  const queryClient = useQueryClient();
 
   const excludedCompanyIds = useMemo(
     () => new Set(assignedCompanyIds),
@@ -175,24 +191,31 @@ export default function GroupManager() {
     );
   }, [assignedCompanyIds, editingGroup]);
 
-  const fetchGroups = useCallback(
-    async (page = currentPage, search = debouncedSearch) => {
-      setLoadingGroups(true);
-      setError("");
-      try {
-        const response = await axiosInstance.get(
-          `/groups?page=${page}&limit=${ITEMS_PER_PAGE}&search=${encodeURIComponent(search)}`,
-        );
-        setGroups(response.data.groups || []);
-        setTotalGroups(response.data.total || 0);
-      } catch (fetchError) {
-        console.error("Failed to fetch groups", fetchError);
-        setError(getErrorMessage(fetchError));
-      } finally {
-        setLoadingGroups(false);
-      }
+  const groupsQuery = useQuery({
+    queryKey: ["group-manager-list", currentPage, debouncedSearch],
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: String(ITEMS_PER_PAGE),
+        search: debouncedSearch,
+      });
+      const response = await axiosInstance.get(`/groups?${params}`, {
+        signal,
+      });
+      return response.data;
     },
-    [currentPage, debouncedSearch],
+  });
+  const groups = groupsQuery.data?.groups || [];
+  const totalGroups = groupsQuery.data?.total || 0;
+  const loadingGroups = groupsQuery.isPending;
+  const fetchGroups = useCallback(
+    () =>
+      queryClient.invalidateQueries({
+        queryKey: ["group-manager-list"],
+      }),
+    [queryClient],
   );
 
   const fetchAssignedCompanyIds = useCallback(async () => {
@@ -226,60 +249,8 @@ export default function GroupManager() {
   }, []);
 
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebouncedSearch(searchQuery);
-      setCurrentPage(1);
-    }, 300);
-    return () => clearTimeout(timeout);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    fetchGroups(currentPage, debouncedSearch);
-  }, [fetchGroups, currentPage, debouncedSearch]);
-
-  useEffect(() => {
     fetchAssignedCompanyIds();
   }, [fetchAssignedCompanyIds]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchCompanies = async () => {
-      setLoadingCompanies(true);
-      try {
-        const firstResponse = await axiosInstance.get(
-          "/companies?page=1&limit=100",
-        );
-        const companyData = firstResponse.data.companies || [];
-        const totalPages = firstResponse.data.totalPages || 1;
-
-        for (let page = 2; page <= totalPages; page += 1) {
-          const response = await axiosInstance.get(
-            `/companies?page=${page}&limit=100`,
-          );
-          companyData.push(...(response.data.companies || []));
-        }
-
-        if (!cancelled) {
-          setCompanies(companyData);
-        }
-      } catch (fetchError) {
-        console.error("Failed to fetch companies for groups", fetchError);
-        if (!cancelled) {
-          setError(getErrorMessage(fetchError));
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingCompanies(false);
-        }
-      }
-    };
-
-    fetchCompanies();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const handleCreate = async (event) => {
     event.preventDefault();
@@ -293,7 +264,6 @@ export default function GroupManager() {
       setGroupName("");
       setSelectedCompanyIds([]);
       setSearchQuery("");
-      setDebouncedSearch("");
       setCurrentPage(1);
       await Promise.all([
         fetchGroups(1, ""),
@@ -446,7 +416,6 @@ export default function GroupManager() {
             onNameChange={setGroupName}
             selectedIds={selectedCompanyIds}
             onSelectedIdsChange={setSelectedCompanyIds}
-            companies={companies}
             excludedCompanyIds={excludedCompanyIds}
             loadingAssignments={loadingAssignments}
             assignmentError={assignmentError}
@@ -454,7 +423,7 @@ export default function GroupManager() {
           <button
             type="submit"
             disabled={
-              saving || loadingCompanies || loadingAssignments || Boolean(assignmentError)
+              saving || loadingAssignments || Boolean(assignmentError)
             }
             className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -474,7 +443,10 @@ export default function GroupManager() {
               <input
                 type="search"
                 value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder="Search groups..."
                 className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-3 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
               />
@@ -514,7 +486,6 @@ export default function GroupManager() {
               onNameChange={setEditName}
               selectedIds={editCompanyIds}
               onSelectedIdsChange={setEditCompanyIds}
-              companies={companies}
               excludedCompanyIds={excludedEditCompanyIds}
               loadingAssignments={loadingAssignments}
               assignmentError={assignmentError}
@@ -522,7 +493,7 @@ export default function GroupManager() {
             <button
               type="submit"
               disabled={
-                saving || loadingCompanies || loadingAssignments || Boolean(assignmentError)
+                saving || loadingAssignments || Boolean(assignmentError)
               }
               className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >

@@ -1,77 +1,81 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
 import { toast } from "@/utils/toast/toast";
 
-const useManageCompanyList = () => {
-  const [companies, setCompanies] = useState([]);
-  const [totalCompanies, setTotalCompanies] = useState(0);
-  const [loading, setLoading] = useState(true);
+const ITEMS_PER_PAGE = 10;
 
+const useManageCompanyList = () => {
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [editingCompany, setEditingCompany] = useState(null);
   const [showModal, setShowModal] = useState(false);
-
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-
   const [typeFilter, setTypeFilter] = useState("All");
+  const debouncedQuery = useDebouncedValue(searchQuery.trim());
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebouncedQuery(searchQuery.trim());
-      setCurrentPage(1);
-    }, 500);
-    return () => clearTimeout(timeout);
-  }, [searchQuery]);
-
-  const fetchCompanies = useCallback(async () => {
-    setLoading(true);
-    try {
-      const query = new URLSearchParams({
-        page: currentPage.toString(),
-        limit: itemsPerPage.toString(),
+  const query = useQuery({
+    queryKey: ["manage-companies", currentPage, debouncedQuery, typeFilter],
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: String(ITEMS_PER_PAGE),
         q: debouncedQuery,
       });
+      if (typeFilter !== "All") params.set("type", typeFilter.toLowerCase());
 
-      if (typeFilter !== "All") {
-        query.append("type", typeFilter.toLowerCase());
-      }
-
-      const { data } = await axiosInstance.get(
-        `/managecompany?${query.toString()}`
-      );
-
-      const companiesList = data.companies || [];
-
-      const formatted = companiesList.map((comp) => ({
-        ...comp,
-        location: comp.location || [],
-        commodities: comp.commodities || [],
-        mobileNumbers: comp.mobileNumbers || [],
-      }));
-
-      setCompanies(formatted);
-      setTotalCompanies(data.total || 0);
-    } catch (error) {
-      toast.error("Failed to fetch companies");
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, debouncedQuery, typeFilter]);
+      const { data } = await axiosInstance.get(`/managecompany?${params}`, {
+        signal,
+      });
+      return {
+        ...data,
+        companies: (data.companies || []).map((company) => ({
+          ...company,
+          location: company.location || [],
+          commodities: company.commodities || [],
+          mobileNumbers: company.mobileNumbers || [],
+        })),
+      };
+    },
+  });
 
   useEffect(() => {
-    fetchCompanies();
-  }, [fetchCompanies]);
+    if (query.error) {
+      console.error("Failed to fetch companies:", query.error);
+      toast.error("Failed to fetch companies");
+    }
+  }, [query.error]);
+
+  const handleSearchChange = useCallback((value) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  }, []);
+
+  const handleTypeFilterChange = useCallback((value) => {
+    setTypeFilter(value);
+    setCurrentPage(1);
+  }, []);
+
+  const fetchCompanies = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["manage-companies"] }),
+    [queryClient],
+  );
 
   return {
-    companies,
-    totalCompanies,
-    loading,
+    companies: query.data?.companies || [],
+    totalCompanies: query.data?.total || 0,
+    loading: query.isPending,
+    isFetching: query.isFetching,
     selectedCompany,
     editingCompany,
     showModal,
@@ -79,13 +83,13 @@ const useManageCompanyList = () => {
     setEditingCompany,
     setShowModal,
     searchQuery,
-    handleSearchChange: setSearchQuery,
+    handleSearchChange,
     currentPage,
     setCurrentPage,
-    itemsPerPage,
+    itemsPerPage: ITEMS_PER_PAGE,
     fetchCompanies,
     typeFilter,
-    setTypeFilter,
+    setTypeFilter: handleTypeFilterChange,
   };
 };
 

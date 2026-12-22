@@ -18,6 +18,7 @@ const SellerList = ({
   onSellerClick,
   searchCount,
   totalCount,
+  loading,
 }) => {
   const getSellerStatus = (latestDate) => {
     if (!latestDate) return "neutral";
@@ -156,7 +157,9 @@ const SellerList = ({
         </div>
 
         <div className="mt-4 space-y-5 max-h-[400px] overflow-y-auto pr-1 scroll-smooth">
-          {sellers.length === 0 ? (
+          {loading && sellers.length === 0 ? (
+            <Loading />
+          ) : sellers.length === 0 ? (
             <div className="text-center py-10 text-green-700 dark:text-yellow-300 text-sm">
               {sellerSearch
                 ? "No sellers found matching your search"

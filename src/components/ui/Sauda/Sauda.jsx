@@ -13,6 +13,7 @@ import Loading from "@/components/common/Loading/Loading";
 import useSaudaData from "@/hooks/SaudaData/useSaudaData";
 import useRateGroups from "@/hooks/Rate/useRateGroups";
 import useRateDisplayNotifications from "@/hooks/Rate/useRateDisplayNotifications";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
 import { toTitleCase } from "@/utils/formatName/formatName";
 import RateGroupCard from "@/components/ui/Rate/RateGroupCard";
 
@@ -44,16 +45,8 @@ const Sauda = () => {
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const debouncedCompanySearch = useDebouncedValue(searchTerm);
   const inactivityTimer = useRef(null);
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearchTerm(searchTerm);
-    }, 300);
-
-    return () => clearTimeout(handler);
-  }, [searchTerm]);
 
   const {
     companies,
@@ -77,13 +70,16 @@ const Sauda = () => {
     setCurrentPage: setGroupPage,
     totalGroups,
     itemsPerPage: groupsPerPage,
-  } = useRateGroups(debouncedSearchTerm, { onlyWithRateToday: true });
+  } = useRateGroups(selectedGroup ? "" : searchTerm, {
+    onlyWithRateToday: true,
+    enabled: !selectedGroup,
+  });
   const { notifications } = useRateDisplayNotifications();
 
   const filteredCompanies = useMemo(() => {
     if (!companies.length) return [];
 
-    const searchLower = debouncedSearchTerm.toLowerCase();
+    const searchLower = debouncedCompanySearch.toLowerCase();
     const filterLower = filterType.toLowerCase();
 
     return companies.filter((c) => {
@@ -102,7 +98,7 @@ const Sauda = () => {
 
       return true;
     });
-  }, [companies, debouncedSearchTerm, filterType, hasRate]);
+  }, [companies, debouncedCompanySearch, filterType, hasRate]);
 
   const visibleCompanies = useMemo(() => {
     if (!selectedGroup) return filteredCompanies;
@@ -120,13 +116,11 @@ const Sauda = () => {
   const handleGroupSelect = (group) => {
     setSelectedGroup(group);
     setSearchTerm("");
-    setDebouncedSearchTerm("");
   };
 
   const handleBackToGroups = () => {
     setSelectedGroup(null);
     setSearchTerm("");
-    setDebouncedSearchTerm("");
     setGroupPage(1);
   };
 

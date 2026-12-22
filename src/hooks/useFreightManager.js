@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
 import { toast } from "@/utils/toast/toast";
 import { exportRowsToParquet } from "@/utils/exportToParquet";
 import { useSession } from "next-auth/react";
@@ -19,8 +25,7 @@ export const useFreightManager = () => {
   const [selectedCommodity, setSelectedCommodity] = useState(COMMODITIES[0]);
   const [editingId, setEditingId] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [freights, setFreights] = useState([]);
-  const [pagination, setPagination] = useState({
+  const [paginationState, setPaginationState] = useState({
     page: 1,
     limit: 10,
     total: 0,
@@ -31,6 +36,8 @@ export const useFreightManager = () => {
   const [selectedCreator, setSelectedCreator] = useState("");
   const [creators, setCreators] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
+  const debouncedSearch = useDebouncedValue(searchTerm.trim());
+  const queryClient = useQueryClient();
   
   const [formData, setFormData] = useState({
     company: "",
@@ -91,26 +98,64 @@ export const useFreightManager = () => {
     }
   };
 
-  const fetchFreights = useCallback(async () => {
-    try {
+  const freightsQuery = useQuery({
+    queryKey: [
+      "freights",
+      selectedCommodity,
+      paginationState.page,
+      paginationState.limit,
+      debouncedSearch,
+      selectedCreator,
+    ],
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    retry: 1,
+    queryFn: async ({ signal }) => {
       const response = await axiosInstance.get("/freight", {
+        signal,
         params: {
           commodity: selectedCommodity,
-          commodity: selectedCommodity,
-          page: pagination.page,
-          limit: pagination.limit,
-          search: searchTerm,
+          page: paginationState.page,
+          limit: paginationState.limit,
+          search: debouncedSearch,
           createdBy: selectedCreator || undefined,
         },
       });
-      if (response.data.success) {
-        setFreights(response.data.freights);
-        setPagination(response.data.pagination);
+      if (!response.data.success) {
+        throw new Error("Failed to fetch freight records");
       }
-    } catch (error) {
-      console.error("Error feselectedCommodity, tching freights:", error);
+      return response.data;
+    },
+  });
+  const freights = freightsQuery.data?.freights || [];
+  const pagination = freightsQuery.data?.pagination || paginationState;
+  const setPagination = useCallback((updater) => {
+    setPaginationState((previous) =>
+      typeof updater === "function" ? updater(previous) : updater,
+    );
+  }, []);
+  const handleSearchChange = useCallback((value) => {
+    setSearchTerm(value);
+    setPaginationState((previous) => ({ ...previous, page: 1 }));
+  }, []);
+  const handleCommodityChange = useCallback((value) => {
+    setSelectedCommodity(value);
+    setPaginationState((previous) => ({ ...previous, page: 1 }));
+  }, []);
+  const handleCreatorChange = useCallback((value) => {
+    setSelectedCreator(value);
+    setPaginationState((previous) => ({ ...previous, page: 1 }));
+  }, []);
+  useEffect(() => {
+    if (freightsQuery.error) {
+      console.error("Error fetching freight records:", freightsQuery.error);
+      toast.error("Failed to load freight records");
     }
-  }, [selectedCommodity, pagination.page, pagination.limit, searchTerm, selectedCreator]);
+  }, [freightsQuery.error]);
+  const fetchFreights = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["freights"] }),
+    [queryClient],
+  );
 
   const fetchAllFreights = useCallback(async (commodities = COMMODITIES) => {
     const responses = await Promise.all(
@@ -154,10 +199,6 @@ export const useFreightManager = () => {
     fetchCompanies();
     fetchCreators();
   }, [session]);
-
-  useEffect(() => {
-    fetchFreights();
-  }, [fetchFreights]);
 
   useEffect(() => {
     if (!editingId) {
@@ -550,10 +591,11 @@ export const useFreightManager = () => {
   };
 
   return {
-    loading,
+    loading: loading || freightsQuery.isPending,
+    isFetchingFreights: freightsQuery.isFetching,
     companies,
     selectedCommodity,
-    setSelectedCommodity,
+    setSelectedCommodity: handleCommodityChange,
     editingId,
     setEditingId,
     isEditModalOpen,
@@ -562,9 +604,9 @@ export const useFreightManager = () => {
     pagination,
     setPagination,
     searchTerm,
-    setSearchTerm,
+    setSearchTerm: handleSearchChange,
     selectedCreator,
-    setSelectedCreator,
+    setSelectedCreator: handleCreatorChange,
     creators,
     viewingFreight,
     setViewingFreight,

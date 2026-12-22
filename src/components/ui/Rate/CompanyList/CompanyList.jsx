@@ -38,6 +38,8 @@ export default function CompanyList({
   const { results: searchResults, loading } = useDebouncedSearch(
     searchQuery,
     searchUrl,
+    300,
+    !restrictSearchToCurrentPage,
   );
 
   const defaultCompanies = useMemo(() => {

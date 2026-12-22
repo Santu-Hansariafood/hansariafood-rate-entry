@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useMemo, useCallback } from "react";
+import React, { Suspense, useMemo, useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import { toast } from "@/utils/toast/toast";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
@@ -19,22 +19,32 @@ const DateSelector = dynamic(() =>
   import("@/components/common/DateSelector/DateSelector")
 );
 const Title = dynamic(() => import("@/components/common/Title/Title"));
+const Pagination = dynamic(() =>
+  import("@/components/common/Pagination/Pagination")
+);
+
+const formatSaudaNo = (value) =>
+  value ? value.toString().split("-").pop() : "";
 
 const PreviousSauda = () => {
   const {
     date,
     setDate,
     entries = [],
+    total,
+    page,
+    pageSize,
+    setPage,
     loading,
+    isFetching,
     search,
     setSearch,
     statuses,
     setStatuses,
     fetchStatuses,
+    fetchAllEntries,
   } = usePreviousSauda();
-
-  const formatSaudaNo = (value) =>
-    value ? value.toString().split("-").pop() : "";
+  const [exporting, setExporting] = useState(false);
 
   const handleMarkDone = useCallback(
     async (item) => {
@@ -72,7 +82,7 @@ const PreviousSauda = () => {
       return {
         ...item,
         saudaNo: formatSaudaNo(item.saudaNo),
-        sl: index + 1,
+        sl: item.sl ?? index + 1,
         consigneeName: item.consignee?.split("-")[0] || "",
         statusText: currentStatus,
         status: (
@@ -114,30 +124,62 @@ const PreviousSauda = () => {
     []
   );
 
-  const handleDownloadExcel = useCallback(() => {
-    if (!dataWithStatus.length) {
+  const getExportRows = useCallback(async () => {
+    const allEntries = await fetchAllEntries();
+    return allEntries.map((item, index) => ({
+      ...item,
+      saudaNo: formatSaudaNo(item.saudaNo),
+      sl: index + 1,
+      consigneeName: item.consignee?.split("-")[0] || "",
+      statusText: item.status || "Pending",
+      status: item.status || "Pending",
+    }));
+  }, [fetchAllEntries]);
+
+  const handleDownloadExcel = useCallback(async () => {
+    if (!total) {
       toast.error("No data to download");
       return;
     }
-    downloadSaudaExcel(dataWithStatus, `Previous_Sauda_${date}.xlsx`);
-  }, [dataWithStatus, date]);
-
-  const handleDownloadPDF = useCallback(() => {
-    if (!dataWithStatus.length) {
-      toast.error("No data to download");
-      return;
-    }
-    downloadSaudaPDF(dataWithStatus, `Previous_Sauda_${date}.pdf`);
-  }, [dataWithStatus, date]);
-
-  const handleDownloadParquet = useCallback(() => {
-    if (!dataWithStatus.length) {
-      toast.error("No data to download");
-      return;
-    }
-
+    setExporting(true);
     try {
-      exportRowsToParquet(dataWithStatus, `Previous_Sauda_${date}`, [
+      const rows = await getExportRows();
+      downloadSaudaExcel(rows, `Previous_Sauda_${date}.xlsx`);
+    } catch (error) {
+      console.error("Failed to export previous Sauda to Excel:", error);
+      toast.error("Failed to download the Excel file");
+    } finally {
+      setExporting(false);
+    }
+  }, [date, getExportRows, total]);
+
+  const handleDownloadPDF = useCallback(async () => {
+    if (!total) {
+      toast.error("No data to download");
+      return;
+    }
+    setExporting(true);
+    try {
+      const rows = await getExportRows();
+      downloadSaudaPDF(rows, `Previous_Sauda_${date}.pdf`);
+    } catch (error) {
+      console.error("Failed to export previous Sauda to PDF:", error);
+      toast.error("Failed to download the PDF file");
+    } finally {
+      setExporting(false);
+    }
+  }, [date, getExportRows, total]);
+
+  const handleDownloadParquet = useCallback(async () => {
+    if (!total) {
+      toast.error("No data to download");
+      return;
+    }
+
+    setExporting(true);
+    try {
+      const rows = await getExportRows();
+      exportRowsToParquet(rows, `Previous_Sauda_${date}`, [
         { header: "S.No", accessor: "sl" },
         { header: "Buyer Company", accessor: "buyerCompany" },
         { header: "Group", accessor: "groupName" },
@@ -155,8 +197,10 @@ const PreviousSauda = () => {
     } catch (error) {
       console.error("Failed to export previous Sauda to Parquet:", error);
       toast.error("Failed to download the Parquet file");
+    } finally {
+      setExporting(false);
     }
-  }, [dataWithStatus, date]);
+  }, [date, getExportRows, total]);
 
   return (
     <Suspense fallback={<Loading />}>
@@ -166,18 +210,21 @@ const PreviousSauda = () => {
           <div className="flex gap-2">
             <button
               onClick={handleDownloadExcel}
+              disabled={exporting}
               className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors"
             >
-              Download Excel
+              {exporting ? "Preparing export..." : "Download Excel"}
             </button>
             <button
               onClick={handleDownloadParquet}
+              disabled={exporting}
               className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors"
             >
               Download Parquet
             </button>
             <button
               onClick={handleDownloadPDF}
+              disabled={exporting}
               className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-colors"
             >
               Download PDF
@@ -185,18 +232,43 @@ const PreviousSauda = () => {
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-4 bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
-          <DateSelector value={date} onChange={setDate} />
+          <DateSelector
+            value={date}
+            onChange={(nextDate) => {
+              setPage(1);
+              setDate(nextDate);
+            }}
+          />
           <SearchBox
             value={search}
             onChange={setSearch}
             placeholder="Search by Sauda No..."
           />
         </div>
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-x-auto">
+        <div
+          className={`bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-x-auto transition-opacity ${
+            isFetching && !loading ? "opacity-70" : "opacity-100"
+          }`}
+          aria-busy={isFetching}
+        >
+          {isFetching && !loading && (
+            <p className="px-4 py-2 text-xs text-gray-500 dark:text-gray-400">
+              Updating results...
+            </p>
+          )}
           {loading ? (
             <Loading />
           ) : (
             <Table data={dataWithStatus} columns={columns} />
+          )}
+          {!loading && total > 0 && (
+            <Pagination
+              currentPage={page}
+              totalItems={total}
+              itemsPerPage={pageSize}
+              onPageChange={setPage}
+              showPageNumbers
+            />
           )}
         </div>
       </div>

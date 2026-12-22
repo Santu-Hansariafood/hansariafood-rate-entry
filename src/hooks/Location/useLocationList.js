@@ -1,80 +1,77 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 import { toast } from "@/utils/toast/toast";
 import stateData from "@/data/state-city.json";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
 
 export default function useLocationList(itemsPerPage = 10) {
-  const [locations, setLocations] = useState([]);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [formData, setFormData] = useState({ name: "", state: "" });
-  const [totalEntries, setTotalEntries] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+  const debouncedSearchQuery = useDebouncedValue(searchQuery.trim());
+  const queryClient = useQueryClient();
 
   const states = useMemo(() => stateData.map((item) => item.state), []);
   const blocked = /[\[\]\{\}\(\)\.,&\?%#@_+\-=\/]/g;
 
+  const query = useQuery({
+    queryKey: ["locations", currentPage, itemsPerPage, debouncedSearchQuery],
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: String(itemsPerPage),
+        search: debouncedSearchQuery,
+      });
+      const response = await axiosInstance.get(`/location?${params}`, {
+        signal,
+      });
+      return {
+        ...response.data,
+        locations: (response.data.locations || []).sort((a, b) =>
+          a.name.localeCompare(b.name),
+        ),
+      };
+    },
+  });
+  const locations = query.data?.locations || [];
+
   useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-      setCurrentPage(1);
-    }, 1000);
-
-    return () => clearTimeout(handler);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    const fetchLocations = async () => {
-      try {
-        const res = await axiosInstance.get(
-          `/location?page=${currentPage}&limit=${itemsPerPage}&search=${encodeURIComponent(
-            debouncedSearchQuery
-          )}`
-        );
-        const sorted = res.data.locations?.sort((a, b) =>
-          a.name.localeCompare(b.name)
-        );
-        setLocations(sorted || []);
-        setTotalEntries(res.data.total || 0);
-      } catch (error) {
-        toast.error("Error fetching locations");
-      }
-    };
-
-    fetchLocations();
-  }, [currentPage, itemsPerPage, debouncedSearchQuery]);
+    if (query.error) {
+      console.error("Error fetching locations:", query.error);
+      toast.error("Error fetching locations");
+    }
+  }, [query.error]);
 
   const handleDelete = useCallback(async (id) => {
     try {
       await axiosInstance.delete(`/location/${id}`);
-      setLocations((prev) => prev.filter((loc) => loc._id !== id));
+      await queryClient.invalidateQueries({ queryKey: ["locations"] });
       toast.success("Location deleted successfully");
       setShowModal(false);
     } catch (error) {
       toast.error("Failed to delete location");
     }
-  }, []);
+  }, [queryClient]);
 
   const handleEdit = useCallback(async () => {
     try {
       const { _id } = selectedLocation;
-      const { data } = await axiosInstance.put(`/location/${_id}`, formData);
-      setLocations((prev) =>
-        prev
-          .map((loc) => (loc._id === _id ? data.location : loc))
-          .sort((a, b) => a.name.localeCompare(b.name))
-      );
+      await axiosInstance.put(`/location/${_id}`, formData);
+      await queryClient.invalidateQueries({ queryKey: ["locations"] });
       toast.success("Location updated successfully");
       setShowModal(false);
     } catch (error) {
       toast.error("Failed to update location");
     }
-  }, [formData, selectedLocation]);
+  }, [formData, queryClient, selectedLocation]);
 
   const handleView = useCallback((location) => {
     setSelectedLocation(location);
@@ -102,6 +99,8 @@ export default function useLocationList(itemsPerPage = 10) {
   return {
     states,
     locations,
+    loading: query.isPending,
+    isFetching: query.isFetching,
     formData,
     setFormData,
     selectedLocation,
@@ -110,7 +109,7 @@ export default function useLocationList(itemsPerPage = 10) {
     editMode,
     currentPage,
     setCurrentPage,
-    totalEntries,
+    totalEntries: query.data?.total || 0,
     handleDelete,
     handleEdit,
     handleView,

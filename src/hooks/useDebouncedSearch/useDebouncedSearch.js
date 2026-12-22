@@ -1,41 +1,38 @@
-import { useState, useEffect, useMemo } from "react";
-import debounce from "lodash.debounce";
+"use client";
+
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
 
-export default function useDebouncedSearch(query, url, delay = 300) {
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
+export default function useDebouncedSearch(
+  query,
+  url,
+  delay = 300,
+  enabled = true,
+) {
+  const debouncedQuery = useDebouncedValue(query.trim(), delay);
+  const searchQuery = useQuery({
+    queryKey: ["rate-company-search", url, debouncedQuery],
+    enabled: enabled && Boolean(debouncedQuery),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    retry: 1,
+    queryFn: async ({ signal }) => {
+      const response = await axiosInstance.get(url, {
+        signal,
+        params: {
+          search: debouncedQuery,
+          excludeTodayNoBuying: true,
+        },
+      });
+      return response.data.companies || [];
+    },
+  });
 
-  const debouncedSearch = useMemo(
-    () =>
-      debounce(async (searchTerm) => {
-        setLoading(true);
-        try {
-          const response = await axiosInstance.get(url, {
-            params: { search: searchTerm, excludeTodayNoBuying: true },
-          });
-          setResults(response.data.companies || []);
-        } catch (error) {
-          console.error("Search error:", error);
-          setResults([]);
-        } finally {
-          setLoading(false);
-        }
-      }, delay),
-    [url, delay]
-  );
-
-  useEffect(() => {
-    if (query.trim()) {
-      debouncedSearch(query);
-    } else {
-      setResults([]);
-    }
-
-    return () => {
-      debouncedSearch.cancel();
-    };
-  }, [query, debouncedSearch]);
-
-  return { results, loading };
+  return {
+    results: searchQuery.data || [],
+    loading: enabled && searchQuery.isPending,
+    isFetching: searchQuery.isFetching,
+    debouncedQuery,
+  };
 }

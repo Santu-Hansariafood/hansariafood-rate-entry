@@ -1,91 +1,69 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
+import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
+import { toast } from "@/utils/toast/toast";
 
 const ITEMS_PER_PAGE = 10;
 
 const capitalizeWords = (str = "") =>
   str.replace(/\b\w/g, (char) => char.toUpperCase());
 
-function useDebounce(value, delay = 1000) {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-  useEffect(() => {
-    const handler = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-  return debouncedValue;
-}
-
 export default function useCompanyList() {
-  const [companies, setCompanies] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
-  const debouncedSearchQuery = useDebounce(searchQuery, 1000);
-
   const [modalOpen, setModalOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(null);
-
   const [formData, setFormData] = useState({
     name: "",
     category: "",
     type: [],
   });
+  const queryClient = useQueryClient();
+  const debouncedSearchQuery = useDebouncedValue(searchQuery.trim());
 
-  const fetchCompanies = useCallback(async (page = 1, search = "") => {
-    try {
-      const res = await axiosInstance.get(
-        `/companies?page=${page}&limit=1000&search=${encodeURIComponent(
-          search
-        )}`
-      );
-      setCompanies(res.data.companies || []);
-    } catch (error) {
-      console.error("Error fetching companies:", error);
-    }
-  }, []);
+  const query = useQuery({
+    queryKey: [
+      "companies",
+      currentPage,
+      ITEMS_PER_PAGE,
+      debouncedSearchQuery,
+      typeFilter,
+    ],
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: String(ITEMS_PER_PAGE),
+        search: debouncedSearchQuery,
+      });
+      if (typeFilter) params.set("type", typeFilter);
+      const response = await axiosInstance.get(`/companies?${params}`, {
+        signal,
+      });
+      return response.data;
+    },
+  });
 
   useEffect(() => {
-    fetchCompanies(1, debouncedSearchQuery);
-    setCurrentPage(1);
-  }, [debouncedSearchQuery, fetchCompanies]);
+    if (query.error) {
+      console.error("Error fetching companies:", query.error);
+      toast.error("Failed to fetch companies");
+    }
+  }, [query.error]);
 
-  const filteredCompanies = useMemo(() => {
-    return companies.filter((company) => {
-      const matchesType = typeFilter ? company.type.includes(typeFilter) : true;
-      return matchesType;
-    });
-  }, [companies, typeFilter]);
-
-  const totalCompanies = filteredCompanies.length;
-
-  const paginatedData = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    const end = start + ITEMS_PER_PAGE;
-    return filteredCompanies.slice(start, end).map((company) => {
-      const capitalizedName = capitalizeWords(company.name);
-      const capitalizedCategory = capitalizeWords(company.category);
-      const capitalizedType = Array.isArray(company.type)
-        ? company.type.map(capitalizeWords).join(", ")
-        : capitalizeWords(company.type || "");
-
-      return {
-        name: capitalizedName,
-        category: capitalizedCategory,
-        type: capitalizedType,
-        actions: {
-          title: capitalizedName,
-          id: company._id,
-          onDelete: () => handleDelete(company._id),
-          onEdit: () => handleEdit(company),
-          onView: () => handleView(company._id),
-        },
-      };
-    });
-  }, [filteredCompanies, currentPage]);
+  const companies = query.data?.companies || [];
+  const totalCompanies = query.data?.total || 0;
 
   const handlePageChange = useCallback(
     (page) => {
@@ -93,11 +71,16 @@ export default function useCompanyList() {
         setCurrentPage(page);
       }
     },
-    [totalCompanies]
+    [totalCompanies],
   );
 
   const handleSearchChange = useCallback((value) => {
     setSearchQuery(value);
+    setCurrentPage(1);
+  }, []);
+
+  const handleTypeFilter = useCallback((value) => {
+    setTypeFilter(value);
     setCurrentPage(1);
   }, []);
 
@@ -114,7 +97,7 @@ export default function useCompanyList() {
 
   const handleEdit = useCallback(
     (company) => {
-      const index = companies.findIndex((c) => c._id === company._id);
+      const index = companies.findIndex((item) => item._id === company._id);
       if (index === -1) return;
 
       setSelectedIndex(index);
@@ -124,11 +107,10 @@ export default function useCompanyList() {
         category: company.category,
         type: Array.isArray(company.type) ? company.type : [company.type],
       });
-
       setEditMode(true);
       setModalOpen(true);
     },
-    [companies]
+    [companies],
   );
 
   const handleSaveEdit = useCallback(async () => {
@@ -137,45 +119,74 @@ export default function useCompanyList() {
     try {
       const id = companies[selectedIndex]._id;
       await axiosInstance.put(`/companies/${id}`, formData);
-      setCompanies((prev) => {
-        const updated = [...prev];
-        updated[selectedIndex] = { ...updated[selectedIndex], ...formData };
-        return updated;
-      });
+      await queryClient.invalidateQueries({ queryKey: ["companies"] });
       setModalOpen(false);
       setEditMode(false);
       setSelectedIndex(null);
     } catch (error) {
       console.error("Error updating company:", error);
+      toast.error("Failed to update company");
     }
-  }, [companies, selectedIndex, formData]);
+  }, [companies, formData, queryClient, selectedIndex]);
 
-  const handleDelete = useCallback(async (id) => {
-    try {
-      await axiosInstance.delete(`/companies/${id}`);
-      setCompanies((prev) => prev.filter((c) => c._id !== id));
-    } catch (error) {
-      console.error("Error deleting company:", error);
-    }
-  }, []);
+  const handleDelete = useCallback(
+    async (id) => {
+      try {
+        await axiosInstance.delete(`/companies/${id}`);
+        const remainingTotal = Math.max(0, totalCompanies - 1);
+        const lastPage = Math.max(
+          1,
+          Math.ceil(remainingTotal / ITEMS_PER_PAGE),
+        );
+        if (currentPage > lastPage) setCurrentPage(lastPage);
+        await queryClient.invalidateQueries({ queryKey: ["companies"] });
+      } catch (error) {
+        console.error("Error deleting company:", error);
+        toast.error("Failed to delete company");
+      }
+    },
+    [currentPage, queryClient, totalCompanies],
+  );
 
-  const handleChange = useCallback((e) => {
-    const { name, value, type, checked } = e.target;
+  const handleChange = useCallback((event) => {
+    const { name, value, checked } = event.target;
 
     if (name === "type") {
-      setFormData((prev) => {
-        let updatedTypes = [...prev.type];
+      setFormData((previous) => {
+        let updatedTypes = [...previous.type];
         if (checked) {
           if (!updatedTypes.includes(value)) updatedTypes.push(value);
         } else {
-          updatedTypes = updatedTypes.filter((t) => t !== value);
+          updatedTypes = updatedTypes.filter((type) => type !== value);
         }
-        return { ...prev, type: updatedTypes };
+        return { ...previous, type: updatedTypes };
       });
-    } else {
-      setFormData((prev) => ({ ...prev, [name]: value }));
+      return;
     }
+
+    setFormData((previous) => ({ ...previous, [name]: value }));
   }, []);
+
+  const paginatedData = companies.map((company) => {
+    const capitalizedName = capitalizeWords(company.name);
+    const capitalizedCategory = capitalizeWords(company.category);
+    const capitalizedType = Array.isArray(company.type)
+      ? company.type.map(capitalizeWords).join(", ")
+      : capitalizeWords(company.type || "");
+
+    return {
+      name: capitalizedName,
+      category: capitalizedCategory,
+      type: capitalizedType,
+      actions: {
+        title: capitalizedName,
+        id: company._id,
+        onDelete: () => handleDelete(company._id),
+        onEdit: () => handleEdit(company),
+        onView: () => handleView(company._id),
+      },
+    };
+  });
 
   return {
     currentPage,
@@ -193,6 +204,8 @@ export default function useCompanyList() {
     handleSaveEdit,
     handleChange,
     typeFilter,
-    setTypeFilter,
+    setTypeFilter: handleTypeFilter,
+    loading: query.isPending,
+    isFetching: query.isFetching,
   };
 }
