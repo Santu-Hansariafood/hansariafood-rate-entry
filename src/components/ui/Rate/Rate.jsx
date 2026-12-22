@@ -67,7 +67,6 @@ export default function Rate() {
   const { notifications } = useRateDisplayNotifications();
 
   const [showRatePopup, setShowRatePopup] = useState(false);
-  const [viewMode, setViewMode] = useState("group");
   const [selectedGroup, setSelectedGroup] = useState(null);
 
   const handleFilterChange = useCallback((newFilters) => {
@@ -77,18 +76,6 @@ export default function Rate() {
       category: selectedCategories,
     }));
   }, []);
-
-  const handleViewModeChange = (mode) => {
-    setViewMode(mode);
-    setSelectedGroup(null);
-    setSelectedCompany(null);
-    setCurrentPage(1);
-    setFilters((prev) => {
-      const nextFilters = { ...prev };
-      delete nextFilters.companyNames;
-      return nextFilters;
-    });
-  };
 
   const handleGroupSelect = (group) => {
     const companyNames = (group.companies || [])
@@ -136,29 +123,8 @@ export default function Rate() {
         </motion.button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {[
-          { label: "Company Wise", value: "company" },
-          { label: "Group Wise", value: "group" },
-        ].map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            disabled={option.value === "company"}
-            onClick={() => handleViewModeChange(option.value)}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-              viewMode === option.value
-                ? "bg-emerald-600 text-white"
-                : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-            } disabled:cursor-not-allowed disabled:opacity-50`}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-
       <RateViewLayout notifications={notifications}>
-        {viewMode === "group" && !selectedGroup ? (
+        {!selectedGroup ? (
           <section className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -217,7 +183,7 @@ export default function Rate() {
               </p>
             )}
           </section>
-        ) : selectedGroup ? (
+        ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white p-4 dark:border-emerald-900 dark:bg-gray-900">
               <div>
@@ -251,24 +217,6 @@ export default function Rate() {
               restrictSearchToCurrentPage
               notifications={notifications}
               showNotifications={false}
-            />
-          </>
-        ) : (
-          <>
-            <Pagination
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPage}
-              currentPage={currentPage}
-              onPageChange={setCurrentPage}
-            />
-            <CompanyList
-              companies={companies}
-              completedCompanies={completedCompanies}
-              loading={loading}
-              onCompanySelect={setSelectedCompany}
-              notifications={notifications}
-              showNotifications={false}
-              excludeGroupedCompaniesFromSearch
             />
           </>
         )}

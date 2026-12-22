@@ -43,7 +43,6 @@ const Pagination = dynamic(
 const Sauda = () => {
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [selectedGroup, setSelectedGroup] = useState(null);
-  const [viewMode, setViewMode] = useState("group");
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const inactivityTimer = useRef(null);
@@ -106,7 +105,7 @@ const Sauda = () => {
   }, [companies, debouncedSearchTerm, filterType, hasRate]);
 
   const visibleCompanies = useMemo(() => {
-    if (viewMode !== "group" || !selectedGroup) return filteredCompanies;
+    if (!selectedGroup) return filteredCompanies;
 
     const groupCompanyNames = new Set(
       (selectedGroup.companies || [])
@@ -116,15 +115,7 @@ const Sauda = () => {
     return filteredCompanies.filter((company) =>
       groupCompanyNames.has(company.name?.trim().toLocaleLowerCase()),
     );
-  }, [filteredCompanies, selectedGroup, viewMode]);
-
-  const handleViewModeChange = (mode) => {
-    setViewMode(mode);
-    setSelectedGroup(null);
-    setSearchTerm("");
-    setDebouncedSearchTerm("");
-    setGroupPage(1);
-  };
+  }, [filteredCompanies, selectedGroup]);
 
   const handleGroupSelect = (group) => {
     setSelectedGroup(group);
@@ -169,7 +160,7 @@ const Sauda = () => {
             <InputBox
               name="company-search"
               placeholder={
-                viewMode === "group" && !selectedGroup
+                !selectedGroup
                   ? "Search groups or companies…"
                   : "Search by company name…"
               }
@@ -183,41 +174,17 @@ const Sauda = () => {
           </div>
         </div>
         <div className="w-full px-4 sm:px-6 pb-4">
-          <div className="flex flex-wrap gap-2">
-            {[
-              { label: "Group Wise", value: "group" },
-              { label: "Company Wise", value: "company" },
-            ].map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => handleViewModeChange(option.value)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                  viewMode === option.value
-                    ? "bg-emerald-600 text-white"
-                    : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-                } disabled:cursor-not-allowed disabled:opacity-50`}
-                disabled={option.value === "company"}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="w-full px-4 sm:px-6 pb-4">
           <div className="flex flex-col lg:flex-row gap-4 h-[78vh] min-h-[540px]">
             <div className="w-full lg:w-3/4 flex flex-col bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden h-full">
               <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-green-600 to-green-700 dark:from-green-700 dark:to-green-800">
                 <h3 className="text-base font-semibold text-white">
-                  {viewMode === "group" && !selectedGroup
-                    ? `📋 Company Groups (${totalGroups})`
-                    : selectedGroup
+                  {selectedGroup
                     ? `📋 ${selectedGroup.name} (${visibleCompanies.length})`
-                    : `📋 Companies (${filteredCompanies.length})`}
+                    : `📋 Company Groups (${totalGroups})`}
                 </h3>
               </div>
               <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600">
-                {viewMode === "group" && !selectedGroup ? (
+                {!selectedGroup ? (
                   groupsLoading || loading ? (
                     <Loading />
                   ) : groupsError ? (
