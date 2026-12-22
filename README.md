@@ -58,11 +58,9 @@ registered recipient.
 sender. Add the values to the deployment's server environment or `.env.local`,
 then restart the server.
 
-Use **Test HansariaConnect** in the Rate window to check whether the configured
-API key is accepted by HansariaConnect. This connection check does not confirm
-that a message was delivered to any particular recipient. Rate saves return
-`notificationDelivery.status: "queued"` while the bulk job is submitted in the
-background; inspect server logs for job IDs or submission failures.
+Rate saves return `notificationDelivery.status: "queued"` while the bulk job is
+submitted in the background; inspect server logs for job IDs or submission
+failures.
 The latest Rate notification job is also saved on its Rate record. `GET /api/rate`
 returns its queued status, timestamp, recipient counts, and job IDs; status URLs
 remain server-side.

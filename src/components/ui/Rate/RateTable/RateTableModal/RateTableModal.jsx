@@ -22,8 +22,6 @@ const palette = [
 export default function RateTableModal({
   selectedCompany,
   onClose,
-  onTestConnection,
-  isTestingConnection,
   rates,
   allRatesFilled,
   editIndex,
@@ -100,24 +98,12 @@ export default function RateTableModal({
               </h3>
               {renderFilter()}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={onTestConnection}
-                disabled={isTestingConnection}
-                className="px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {isTestingConnection
-                  ? "Checking..."
-                  : "Test HansariaConnect"}
-              </button>
-              <button
-                onClick={onClose}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition"
-              >
-                <X className="w-5 h-5 text-gray-500 dark:text-gray-400" />
-              </button>
-            </div>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition shrink-0"
+            >
+              <X className="w-5 h-5 text-gray-500 dark:text-gray-400" />
+            </button>
           </div>
         </div>
 
