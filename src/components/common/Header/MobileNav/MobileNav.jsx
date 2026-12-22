@@ -337,7 +337,10 @@ export default function MobileNav({
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="fixed top-0 right-0 w-[88vw] max-w-sm sm:w-80 h-full bg-gradient-to-b from-neutral-950 via-neutral-900 to-black text-white z-50 shadow-2xl flex flex-col overflow-hidden border-l border-emerald-500/10"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            className="fixed top-0 right-0 w-[min(88vw,24rem)] h-dvh bg-gradient-to-b from-neutral-950 via-neutral-900 to-black text-white z-50 shadow-2xl flex flex-col overflow-hidden border-l border-emerald-500/10"
           >
             <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/60 to-transparent" />
             <div className="pt-safe border-b border-gray-800/50 bg-gradient-to-r from-gray-900/50 to-transparent backdrop-blur-sm">

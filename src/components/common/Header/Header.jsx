@@ -196,7 +196,7 @@ export default function Header() {
   return (
     <>
       <header
-        className={`fixed top-0 w-full z-50 pt-safe transition-all duration-500 ease-out
+        className={`fixed top-0 w-full z-[60] pt-safe transition-all duration-500 ease-out
           ${
             isScrolled
               ? "bg-gradient-to-r from-neutral-950 via-black to-neutral-950 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.55)] border-b border-emerald-500/15"
