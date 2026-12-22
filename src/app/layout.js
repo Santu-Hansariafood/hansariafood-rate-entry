@@ -143,18 +143,10 @@ const structuredData = {
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
       name: SITE_NAME,
+      description:
+        "Commodity sourcing and brokerage for maize and poultry and animal feed raw materials in India.",
       inLanguage: "en-IN",
       publisher: { "@id": `${SITE_URL}/#organization` },
-    },
-
-    {
-      "@type": "WebPage",
-      "@id": `${SITE_URL}/#webpage`,
-      url: SITE_URL,
-      name: "Hansaria Food Private Limited | Leading Maize Supplier in India",
-      isPartOf: { "@id": `${SITE_URL}/#website` },
-      about: { "@id": `${SITE_URL}/#organization` },
-      inLanguage: "en-IN",
     },
 
     {

@@ -5,7 +5,6 @@ import axiosInstance from "@/lib/axiosInstance/axiosInstance"; // ✅ make sure 
 import Dropdown from "@/components/common/Dropdown/Dropdown"; // ✅ your existing dropdown
 import { motion } from "framer-motion";
 import { Building2, CheckCircle } from "lucide-react";
-import Title from "@/components/common/Title/Title";
 
 const BuyerCompany = () => {
   const [companies, setCompanies] = useState([]);
@@ -55,8 +54,13 @@ const BuyerCompany = () => {
         transition={{ duration: 0.4 }}
         className="bg-white/80 dark:bg-gray-900/80 rounded-2xl shadow-2xl p-8 w-full max-w-md backdrop-blur-sm border border-gray-200 dark:border-gray-700"
       >
-        <div className="flex items-center gap-3 mb-6">
-          <Title text="Buyer Company" />
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+            Find a buyer company
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+            Choose a buyer company from the Hansaria Food trading platform.
+          </p>
         </div>
 
         <Dropdown

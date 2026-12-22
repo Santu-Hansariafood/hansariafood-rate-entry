@@ -10,16 +10,16 @@ const BuyerCompany = dynamic(
 );
 
 export const metadata = buildPageMetadata({
-  title: "Buyer Companies",
+  title: "Animal Feed and Commodity Buyer Companies",
   description:
-    "Browse buyer companies and their commodity requirements for poultry and animal feed raw materials across India.",
+    "Find buyer companies associated with Hansaria Food's maize and poultry and animal feed raw material trading workflows.",
   path: "/buyercompany",
   indexable: true,
   keywords: [
     "buyer companies India",
-    "commodity buyers directory",
+    "animal feed commodity buyers",
     "poultry feed buyers India",
-    "animal feed buyers India",
+    "maize buyers India",
   ],
 });
 

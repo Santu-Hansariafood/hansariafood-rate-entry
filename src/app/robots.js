@@ -1,3 +1,5 @@
+import { SITE_URL } from "@/lib/seo";
+
 export default function robots() {
   return {
     rules: [
@@ -7,7 +9,7 @@ export default function robots() {
         disallow: ["/api/"],
       },
     ],
-    sitemap: "https://www.hansariafood.in/sitemap.xml",
-    host: "https://www.hansariafood.in",
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

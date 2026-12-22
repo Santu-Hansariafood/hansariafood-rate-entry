@@ -8,6 +8,9 @@ import { ADMINS } from "@/config/navigation";
 
 const PUBLIC_PATHS = [
   "/",
+  "/login",
+  "/buyercompany",
+  "/seller",
   "/unauthorized",
   "/forgot-password",
   "/resetpassword",
@@ -26,27 +29,26 @@ const AuthWrapper = ({ children, allowedRoles }) => {
   const { data: session, status } = useSession();
   const router = useRouter();
   const pathname = usePathname();
+  const isPublicPath = PUBLIC_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(path + "/"),
+  );
 
   useEffect(() => {
     if (status === "loading") return;
-    if (
-      PUBLIC_PATHS.some(
-        (path) => pathname === path || pathname.startsWith(path + "/")
-      )
-    ) {
-      if (session && pathname === "/") {
+    if (isPublicPath) {
+      if (session && (pathname === "/" || pathname === "/login")) {
         router.replace("/dashboard");
       }
       return;
     }
 
     if (!session) {
-      router.replace(`/?redirect=${encodeURIComponent(pathname)}`);
+      router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
       return;
     }
     if (session?.expires && new Date(session.expires) < new Date()) {
       signOut({ redirect: false }).then(() => {
-        window.location.href = "/";
+        window.location.href = "/login";
       });
       return;
     }
@@ -73,17 +75,10 @@ const AuthWrapper = ({ children, allowedRoles }) => {
          router.replace("/unauthorized");
       }
     }
-  }, [status, session, router, pathname, allowedRoles]);
+  }, [status, session, router, pathname, allowedRoles, isPublicPath]);
 
+  if (isPublicPath) return children;
   if (status === "loading") return <Loading />;
-
-  if (
-    PUBLIC_PATHS.some(
-      (path) => pathname === path || pathname.startsWith(path + "/")
-    )
-  ) {
-    return children;
-  }
 
   if (!session) return null;
   if (

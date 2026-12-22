@@ -251,7 +251,7 @@ export default function Header() {
             ) : (
               <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                 <a
-                  href="/"
+                  href="/login"
                   className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full
                              bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2
                              text-xs font-semibold tracking-wide text-white sm:px-6 sm:py-2.5 sm:text-sm

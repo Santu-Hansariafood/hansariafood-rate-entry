@@ -50,7 +50,7 @@ export default function UnauthorizedPage() {
                             className="px-5 py-2 rounded-xl bg-green-600 hover:bg-green-700
                         text-white transition shadow-md"
                         >
-                            Go to Dashboard
+                            Go to Home
                         </button>
                     </div>
                 </motion.div>

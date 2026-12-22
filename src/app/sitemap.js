@@ -1,54 +1,25 @@
-const BASE_URL = "https://www.hansariafood.in";
+import { SITE_URL } from "@/lib/seo";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
-export default async function sitemap() {
-  const now = new Date();
+const publicRoutes = [
+  { path: "/", changeFrequency: "weekly", priority: 1 },
+  { path: "/buyercompany", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/seller", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/privacy-policy", changeFrequency: "yearly", priority: 0.4 },
+  { path: "/cookie-policy", changeFrequency: "yearly", priority: 0.4 },
+  { path: "/terms-and-conditions", changeFrequency: "yearly", priority: 0.4 },
+  {
+    path: "/broker-commission-policy",
+    changeFrequency: "yearly",
+    priority: 0.4,
+  },
+];
 
-  const staticRoutes = [
-    {
-      url: BASE_URL,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    {
-      url: `${BASE_URL}/buyercompany`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${BASE_URL}/seller`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: `${BASE_URL}/privacy-policy`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.5,
-    },
-    {
-      url: `${BASE_URL}/cookie-policy`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.5,
-    },
-    {
-      url: `${BASE_URL}/terms-and-conditions`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.5,
-    },
-    {
-      url: `${BASE_URL}/broker-commission-policy`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.5,
-    },
-  ];
-
-  return staticRoutes;
+export default function sitemap() {
+  return publicRoutes.map((route) => ({
+    url: route.path ? `${SITE_URL}${route.path}` : SITE_URL,
+    changeFrequency: route.changeFrequency,
+    priority: route.priority,
+  }));
 }

@@ -75,7 +75,7 @@ export default function NotFound() {
           </Link>
 
           <Link
-            href="/"
+            href="/login"
             className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
           >
             Login Again

@@ -10,17 +10,17 @@ const SellerCompany = dynamic(
 );
 
 export const metadata = buildPageMetadata({
-  title: "Seller Companies",
+  title: "Maize and Animal Feed Raw Material Sellers",
   description:
-    "Browse seller companies and their commodity rates for maize, soya DOC, M DOC and DDGS across India.",
+    "Find seller companies associated with Hansaria Food's maize, soya DOC, M DOC and DDGS trading workflows.",
   path: "/seller",
   canonicalPath: "/seller",
   indexable: true,
   keywords: [
     "seller companies India",
-    "commodity sellers directory",
     "maize sellers India",
     "soya DOC sellers India",
+    "DDGS sellers India",
   ],
 });
 
