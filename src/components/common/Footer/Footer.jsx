@@ -8,7 +8,7 @@ const FooterCopyright = dynamic(() =>
   import("./FooterCopyright/FooterCopyright")
 );
 const FooterLinks = dynamic(() => import("./FooterLinks/FooterLinks"));
-const Footer = () => {
+const Footer = ({ className = "" }) => {
   useEffect(() => {
     import("./FooterCopyright/FooterCopyright");
     import("./FooterLinks/FooterLinks");
@@ -21,11 +21,12 @@ const Footer = () => {
         whileInView={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
         viewport={{ once: true }}
-        className="
+        className={`
           relative w-full min-w-0 overflow-hidden mt-4 md:mt-6
           bg-gradient-to-b from-neutral-950 via-black to-neutral-950
           text-white
-        "
+          ${className}
+        `}
       >
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500 to-transparent" />
         <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-[36rem] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-3xl" />

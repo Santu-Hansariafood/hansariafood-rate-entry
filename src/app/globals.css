@@ -33,6 +33,44 @@
   --font-mono: var(--font-mono);
 }
 
+/*
+ * Fluid type scale — every Tailwind `text-*` utility becomes responsive.
+ * Each size clamps between the current mobile value (unchanged) and a slightly
+ * larger desktop value, so text fits every device without per-component tweaks.
+ * Line-height ratios match Tailwind defaults so mobile rendering is identical.
+ */
+@theme {
+  --text-xs: clamp(0.75rem, 0.73rem + 0.1vw, 0.8125rem);
+  --text-xs--line-height: 1.3333;
+
+  --text-sm: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
+  --text-sm--line-height: 1.4286;
+
+  --text-base: clamp(1rem, 0.975rem + 0.12vw, 1.0625rem);
+  --text-base--line-height: 1.5;
+
+  --text-lg: clamp(1.125rem, 1.07rem + 0.27vw, 1.25rem);
+  --text-lg--line-height: 1.5556;
+
+  --text-xl: clamp(1.25rem, 1.16rem + 0.44vw, 1.5rem);
+  --text-xl--line-height: 1.4;
+
+  --text-2xl: clamp(1.5rem, 1.36rem + 0.68vw, 1.875rem);
+  --text-2xl--line-height: 1.3333;
+
+  --text-3xl: clamp(1.875rem, 1.65rem + 1.14vw, 2.25rem);
+  --text-3xl--line-height: 1.2;
+
+  --text-4xl: clamp(2.25rem, 1.93rem + 1.6vw, 3rem);
+  --text-4xl--line-height: 1.1111;
+
+  --text-5xl: clamp(3rem, 2.5rem + 2.6vw, 4.5rem);
+  --text-5xl--line-height: 1;
+
+  --text-6xl: clamp(3.75rem, 3.05rem + 3.4vw, 6rem);
+  --text-6xl--line-height: 1;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
@@ -56,6 +94,9 @@ html {
   text-size-adjust: 100%;
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-height) + var(--safe-top));
+  /* Clip decorative overflow (glow blobs etc.) at the root so the page can
+     never scroll sideways on any device. */
+  overflow-x: hidden;
 }
 
 body {
@@ -63,6 +104,17 @@ body {
   color: var(--foreground);
   font-family: var(--font-body), Arial, Helvetica, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  /*
+   * Use `clip` (not `hidden`): `hidden` on one axis forces the other axis to
+   * `auto`, which turns <body> into a scroll container. A scrolling <body>
+   * makes iOS Safari detach `position: fixed` headers/footers while scrolling.
+   * `clip` keeps overflow-y `visible`, so the viewport stays the only scroller.
+   */
+  overflow-x: clip;
+  /* Pin the footer to the bottom on short pages. `100vh` is the fallback for
+     browsers without `dvh`; `100dvh` handles mobile browser toolbars. */
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /*

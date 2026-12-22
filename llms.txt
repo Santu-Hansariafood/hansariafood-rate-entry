@@ -222,6 +222,11 @@ Source of truth: `src/models/**`. Key entities:
 10. **Responsive grids:** 2-col mobile → 4-col md → 6-col lg. Add `min-w-0` to grid children.
 11. **Preserve logic on redesigns.** When redesigning, keep state, handlers, API
     calls, and data flow identical — change only markup/classes and visual order.
+12. **Responsive (fluid) typography.** `src/app/globals.css` overrides the Tailwind
+    `--text-*` scale with `clamp()` values, so every `text-xs…text-6xl` utility is
+    fluid across viewports. Mobile sizes match Tailwind defaults (mobile look is
+    unchanged) and scale up on larger screens. Prefer these tokens over arbitrary
+    `text-[Npx]` sizes for body/label text.
 
 ---
 
