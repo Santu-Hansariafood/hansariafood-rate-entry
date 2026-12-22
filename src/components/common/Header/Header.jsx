@@ -227,11 +227,11 @@ export default function Header() {
                 />
 
                 <div className="flex items-center gap-2">
-                  <div className="md:hidden">
+                  <div className="lg:hidden">
                     <NotificationBell notifications={notifications} />
                   </div>
                   <button
-                    className="md:hidden flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 ring-1 ring-white/10 transition-all active:scale-95"
+                    className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 ring-1 ring-white/10 transition-all active:scale-95"
                     onClick={() => setMenuOpen((v) => !v)}
                     aria-label="Toggle Menu"
                     aria-expanded={menuOpen}

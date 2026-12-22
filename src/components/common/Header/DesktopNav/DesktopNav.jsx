@@ -246,8 +246,8 @@ export default function DesktopNav({
   }, [otherStatuses, currentUserMobile]);
 
   return (
-    <nav ref={navRef} className="hidden md:flex items-center">
-      <ul className="flex items-center gap-8 text-sm md:text-[15px] font-medium relative">
+    <nav ref={navRef} className="hidden lg:flex min-w-0 items-center">
+      <ul className="relative flex flex-nowrap items-center gap-4 font-medium text-sm xl:gap-8 xl:text-[15px]">
         {navLinks.map((item) => {
           const { label, path, type, key } = item;
 
