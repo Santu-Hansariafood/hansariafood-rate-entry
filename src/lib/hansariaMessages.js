@@ -1,4 +1,5 @@
 import User from "@/models/User";
+import Rate from "@/models/Rate";
 import mongoose from "mongoose";
 
 const MESSAGE_ENDPOINT = "/api/v1/messages/send";
@@ -351,7 +352,52 @@ const queueBulkMessagesToRegisteredUsers = async (text) => {
 
 const formatSmsValue = (value) => String(value ?? "").trim();
 
-export const sendRateUpdateSms = (rate) => {
+const saveLatestRateNotificationJob = async (
+  rate,
+  delivery,
+  status = "queued",
+) => {
+  if (!delivery.jobs?.length) return false;
+
+  try {
+    const result = await Rate.updateOne(
+      {
+        company: rate.group,
+        location: rate.origin,
+        commodity: rate.commodity,
+      },
+      {
+        $set: {
+          latestNotificationJob: {
+            status,
+            queuedAt: new Date(),
+            queuedRecipients: delivery.queuedRecipients || 0,
+            failedRecipients: delivery.failedRecipients || 0,
+            skipped: delivery.skipped || 0,
+            jobs: delivery.jobs,
+          },
+        },
+      },
+    );
+
+    if (result.matchedCount === 0) {
+      console.error(
+        "HansariaConnect job was queued, but no matching Rate record was found to save its tracking details.",
+      );
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error(
+      "HansariaConnect job was queued, but saving its tracking details failed:",
+      error,
+    );
+    return false;
+  }
+};
+
+export const sendRateUpdateSms = async (rate) => {
   const lines = [
     "Rate update",
     `Commodity: ${formatSmsValue(rate.commodity)}`,
@@ -365,7 +411,26 @@ export const sendRateUpdateSms = (rate) => {
   if (formatSmsValue(rate.endTime)) {
     lines.push(`Updated: ${formatSmsValue(rate.endTime)}`);
   }
-  return queueBulkMessagesToRegisteredUsers(lines.join("\n"));
+
+  let delivery;
+  try {
+    delivery = await queueBulkMessagesToRegisteredUsers(lines.join("\n"));
+  } catch (error) {
+    if (error.jobs?.length) {
+      error.trackingSaved = await saveLatestRateNotificationJob(
+        rate,
+        {
+          ...error,
+          failedRecipients: error.failedRecipients,
+        },
+        "partially_queued",
+      );
+    }
+    throw error;
+  }
+
+  delivery.trackingSaved = await saveLatestRateNotificationJob(rate, delivery);
+  return delivery;
 };
 
 export const sendSaudaUpdateSms = ({

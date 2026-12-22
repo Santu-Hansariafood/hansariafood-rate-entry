@@ -325,8 +325,8 @@ export async function GET(req) {
     };
 
     const selectFields = minimal
-      ? "company location commodity newRate newRateDate updateTime"
-      : "company location commodity oldRates newRate newRateDate quantity payment others updateTime mobile";
+      ? "company location commodity newRate newRateDate updateTime latestNotificationJob"
+      : "company location commodity oldRates newRate newRateDate quantity payment others updateTime mobile latestNotificationJob";
 
     const rates = await Rate.find(dbQuery).select(selectFields).lean();
 
@@ -364,6 +364,20 @@ export async function GET(req) {
           lastUpdated: currentLastUpdated,
           updateTime: isToday ? rate.updateTime : "",
           hasNewRateToday: isToday,
+          notificationJob: rate.latestNotificationJob
+            ? {
+                status: rate.latestNotificationJob.status,
+                queuedAt: rate.latestNotificationJob.queuedAt,
+                queuedRecipients:
+                  rate.latestNotificationJob.queuedRecipients,
+                failedRecipients:
+                  rate.latestNotificationJob.failedRecipients,
+                skipped: rate.latestNotificationJob.skipped,
+                jobs: (rate.latestNotificationJob.jobs || []).map(
+                  ({ jobId, recipientCount }) => ({ jobId, recipientCount }),
+                ),
+              }
+            : null,
         };
       }
 
@@ -379,6 +393,18 @@ export async function GET(req) {
         others: isToday ? rate.others : "",
         updateTime: isToday ? rate.updateTime : "",
         mobile: rate.mobile,
+        notificationJob: rate.latestNotificationJob
+          ? {
+              status: rate.latestNotificationJob.status,
+              queuedAt: rate.latestNotificationJob.queuedAt,
+              queuedRecipients: rate.latestNotificationJob.queuedRecipients,
+              failedRecipients: rate.latestNotificationJob.failedRecipients,
+              skipped: rate.latestNotificationJob.skipped,
+              jobs: (rate.latestNotificationJob.jobs || []).map(
+                ({ jobId, recipientCount }) => ({ jobId, recipientCount }),
+              ),
+            }
+          : null,
       };
     });
 

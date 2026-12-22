@@ -63,6 +63,9 @@ API key is accepted by HansariaConnect. This connection check does not confirm
 that a message was delivered to any particular recipient. Rate saves return
 `notificationDelivery.status: "queued"` while the bulk job is submitted in the
 background; inspect server logs for job IDs or submission failures.
+The latest Rate notification job is also saved on its Rate record. `GET /api/rate`
+returns its queued status, timestamp, recipient counts, and job IDs; status URLs
+remain server-side.
 
 Forgot-password OTP notifications still use the template-message API. They
 also require `HANSARIA_API_BASE_URL=https://hfconnect.in`,

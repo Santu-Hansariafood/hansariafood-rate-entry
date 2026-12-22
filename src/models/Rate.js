@@ -18,6 +18,21 @@ const RateSchema = new mongoose.Schema({
   quantity: { type: Number },
   payment: { type: String },
   others: { type: String },
+  latestNotificationJob: {
+    status: { type: String, enum: ["queued", "partially_queued"] },
+    queuedAt: { type: Date },
+    queuedRecipients: { type: Number },
+    failedRecipients: { type: Number },
+    skipped: { type: Number },
+    jobs: [
+      {
+        _id: false,
+        jobId: { type: String },
+        statusUrl: { type: String },
+        recipientCount: { type: Number },
+      },
+    ],
+  },
 });
 
 RateSchema.index({ company: 1, location: 1, commodity: 1 });
