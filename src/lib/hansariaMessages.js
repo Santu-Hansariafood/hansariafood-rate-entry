@@ -194,6 +194,8 @@ const getRegisteredMobileRecipients = async () => {
 };
 
 const SMS_ENDPOINT = "https://hfconnect.in/api/v1/messages/send";
+const CONNECTION_TEST_ENDPOINT =
+  "https://hfconnect.in/api/v1/connection/test";
 const SMS_BATCH_SIZE = 10;
 
 const getSmsConfiguration = () => {
@@ -206,6 +208,31 @@ const getSmsConfiguration = () => {
     apiKey,
     senderUserId: process.env.HANSARIA_SENDER_USER_ID?.trim(),
   };
+};
+
+export const testHansariaConnection = async () => {
+  const config = getSmsConfiguration();
+  const response = await fetch(CONNECTION_TEST_ENDPOINT, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${config.apiKey}`,
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    if (response.ok) return;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      result?.error ||
+        `HansariaConnect connection test failed with HTTP ${response.status}`,
+    );
+  }
 };
 
 export const sendHansariaMessage = async ({ recipientMobile, text }) => {

@@ -63,6 +63,7 @@ export default function RateTable({
   const [availableCommodities, setAvailableCommodities] = useState([]);
   const [selectedCommodities, setSelectedCommodities] = useState([]);
   const [isPending, startTransition] = useTransition();
+  const [isTestingConnection, setIsTestingConnection] = useState(false);
 
   const allRatesFilled = rates.every(
     (rate) => rate.newRate && rate.newRate.toString().trim()
@@ -230,6 +231,21 @@ export default function RateTable({
 
   const handleEdit = (index) => setEditIndex(index);
 
+  const handleTestConnection = async () => {
+    setIsTestingConnection(true);
+    try {
+      const { data } = await axiosInstance.get("/hansaria/connection-test");
+      toast.success(data.message);
+    } catch (error) {
+      toast.error(
+        error.response?.data?.error ||
+          "HansariaConnect connection check failed."
+      );
+    } finally {
+      setIsTestingConnection(false);
+    }
+  };
+
   const handleSave = async (index) => {
     const rateToSave = rates[index];
     const parsedRate = parseFloat(rateToSave.newRate);
@@ -240,7 +256,7 @@ export default function RateTable({
     }
 
     try {
-      const { data } = await axiosInstance.post("/rate", {
+      await axiosInstance.post("/rate", {
         company: selectedCompany,
         location: rateToSave.location,
         newRate: parsedRate,
@@ -251,7 +267,9 @@ export default function RateTable({
         others: rateToSave.others || "",
       });
 
-      toast.success("Rate saved!");
+      toast.success(
+        "Rate saved. Notification queued; delivery is not yet confirmed."
+      );
       setEditIndex(null);
       // Trigger notification update
       if (typeof window !== "undefined") {
@@ -297,6 +315,8 @@ export default function RateTable({
       <RateTableModal
         selectedCompany={selectedCompany}
         onClose={onClose}
+        onTestConnection={handleTestConnection}
+        isTestingConnection={isTestingConnection}
         rates={rates}
         allRatesFilled={allRatesFilled}
         editIndex={editIndex}

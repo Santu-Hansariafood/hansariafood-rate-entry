@@ -59,6 +59,12 @@ summary message per registered recipient.
 sender. Add the values to the deployment's server environment or `.env.local`,
 then restart the server.
 
+Use **Test HansariaConnect** in the Rate window to check whether the configured
+API key is accepted by HansariaConnect. This connection check does not confirm
+that a message was delivered to any particular recipient. Rate saves return
+`notificationDelivery.status: "queued"` while messages are sent in the
+background; inspect server logs for send failures.
+
 Forgot-password OTP notifications still use the template-message API. They
 also require `HANSARIA_API_BASE_URL=https://hfconnect.in`,
 `HANSARIA_ADMIN_ID`, and `HANSARIA_OTP_TEMPLATE_ID`.

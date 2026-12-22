@@ -276,7 +276,14 @@ export async function POST(req) {
     });
 
     return NextResponse.json(
-      { message: "Rate saved successfully!", notificationDelivery: { queued: true } },
+      {
+        message: "Rate saved successfully!",
+        notificationDelivery: {
+          queued: true,
+          status: "queued",
+          deliveryConfirmed: false,
+        },
+      },
       { status: 200 },
     );
   } catch (error) {
@@ -487,7 +494,14 @@ export async function PUT(req) {
     });
 
     return NextResponse.json(
-      { message: "Rate updated successfully!", notificationDelivery: { queued: true } },
+      {
+        message: "Rate updated successfully!",
+        notificationDelivery: {
+          queued: true,
+          status: "queued",
+          deliveryConfirmed: false,
+        },
+      },
       { status: 200 },
     );
   } catch (error) {
