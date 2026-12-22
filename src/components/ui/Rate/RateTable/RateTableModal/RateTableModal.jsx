@@ -81,14 +81,14 @@ export default function RateTableModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 z-50"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center px-2 pt-2 pb-[calc(var(--bottom-nav-height)+var(--safe-bottom)+0.5rem)] sm:px-4 sm:pt-4 md:pb-4 z-50"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="flex max-h-[calc(100dvh-1rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900 sm:max-h-[calc(100dvh-2rem)] sm:max-w-6xl"
+        className="flex max-h-[calc(100dvh-var(--bottom-nav-height)-var(--safe-bottom)-1rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900 sm:max-h-[calc(100dvh-var(--bottom-nav-height)-var(--safe-bottom)-2rem)] sm:max-w-6xl"
       >
         <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700 shrink-0">
           <div className="flex justify-between items-start gap-4 flex-wrap">

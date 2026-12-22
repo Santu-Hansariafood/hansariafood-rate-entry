@@ -61,7 +61,7 @@ const BottomNav = () => {
               href={item.path}
               prefetch
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition-colors ${
+              className={`relative flex flex-1 items-center justify-center rounded-xl py-2 transition-colors ${
                 isActive
                   ? "text-teal-600 dark:text-teal-400"
                   : "text-gray-500 hover:text-teal-600 dark:text-gray-400 dark:hover:text-teal-400"
@@ -69,12 +69,9 @@ const BottomNav = () => {
             >
               <motion.span
                 whileTap={{ scale: 0.88 }}
-                className="relative flex flex-col items-center gap-1"
+                className="relative flex items-center justify-center"
               >
-                <Icon size={22} strokeWidth={isActive ? 2.4 : 2} />
-                <span className="text-[10px] font-semibold leading-none">
-                  {item.label}
-                </span>
+                <Icon size={20} strokeWidth={isActive ? 2.4 : 2} />
               </motion.span>
 
               {isActive && (
@@ -92,7 +89,7 @@ const BottomNav = () => {
           type="button"
           onClick={openMenu}
           aria-label="Open full menu"
-          className={`relative flex flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition-colors ${
+          className={`relative flex flex-1 items-center justify-center rounded-xl py-2 transition-colors ${
             isMoreActive
               ? "text-teal-600 dark:text-teal-400"
               : "text-gray-500 hover:text-teal-600 dark:text-gray-400 dark:hover:text-teal-400"
@@ -100,10 +97,9 @@ const BottomNav = () => {
         >
           <motion.span
             whileTap={{ scale: 0.88 }}
-            className="relative flex flex-col items-center gap-1"
+            className="relative flex items-center justify-center"
           >
-            <Menu size={22} strokeWidth={isMoreActive ? 2.4 : 2} />
-            <span className="text-[10px] font-semibold leading-none">More</span>
+            <Menu size={20} strokeWidth={isMoreActive ? 2.4 : 2} />
           </motion.span>
 
           {isMoreActive && (

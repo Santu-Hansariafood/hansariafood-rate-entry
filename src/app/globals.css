@@ -10,7 +10,7 @@
 
   /* Shell metrics — kept in sync with Header.jsx (h-14 / md:h-20) */
   --header-height: 3.5rem; /* 56px */
-  --bottom-nav-height: 4.25rem; /* 68px, only used below the md breakpoint */
+  --bottom-nav-height: 3.5rem; /* 56px (icon-only bar), only used below the md breakpoint */
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
