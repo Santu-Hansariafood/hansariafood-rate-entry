@@ -109,11 +109,17 @@ export const useSaudaSave = (
         toast.success(`Saved successfully for ${unit} - ${commodity}`);
         if (data.notificationDelivery?.error) {
           toast.error(
-            "Sauda saved, but the app notification could not be sent."
+            `Sauda saved, but HansariaConnect delivery failed for ${
+              data.notificationDelivery.failed || "some"
+            } recipient(s). ${data.notificationDelivery.sent || 0} message(s) were accepted.`
           );
         } else if (data.notificationDelivery?.skipped) {
           toast.error(
-            `${data.notificationDelivery.skipped} registered user(s) need an app user ID to receive this sauda.`
+            `${data.notificationDelivery.skipped} registered user(s) were skipped because their mobile number is missing or invalid.`
+          );
+        } else if (data.notificationDelivery?.sent) {
+          toast.success(
+            `HansariaConnect update sent to ${data.notificationDelivery.sent} registered user(s).`
           );
         }
         setLastUpdated(data.entry.lastUpdated);

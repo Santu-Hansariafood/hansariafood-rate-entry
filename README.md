@@ -44,13 +44,17 @@ HANSARIA_API_KEY=
 HANSARIA_SENDER_USER_ID=
 ```
 
-Rate and Sauda notifications send plain-text SMS to registered users with valid
-mobile numbers using `POST https://hfconnect.in/api/v1/messages/send`. Each
-request includes `toUserId`, `text`, and, when configured, `fromUserId`.
-Ten-digit Indian mobile numbers are prefixed with `91`. Requests are sent in
-small concurrent batches; a failed batch is reported with the number already
-delivered. Rate SMS includes the commodity, company, location, rate, quantity,
-and update time. Sauda SMS includes the company, date, and entry details.
+Rate and Sauda notifications send plain-text HansariaConnect messages to
+registered users with valid mobile numbers using
+`POST https://hfconnect.in/api/v1/messages/send`. This is an in-app message,
+not carrier SMS. Each request includes `toUserId`, `text`, and, when configured,
+`fromUserId`.
+Each registered user's valid mobile number receives its own request; ten-digit
+Indian mobile numbers are prefixed with `91`. Requests are sent in small
+concurrent batches. A failed recipient is reported, but does not prevent later
+recipients from receiving their messages. Rate messages include the commodity,
+company, location, rate, quantity, and update time. Sauda changes send one
+summary message per registered recipient.
 `HANSARIA_SENDER_USER_ID` is optional if the API key already determines the
 sender. Add the values to the deployment's server environment or `.env.local`,
 then restart the server.

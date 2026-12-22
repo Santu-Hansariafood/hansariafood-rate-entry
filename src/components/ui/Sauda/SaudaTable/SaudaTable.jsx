@@ -159,11 +159,7 @@ export default function SaudaTable({
 
           if (data.notificationDelivery?.error) {
             toast.error(
-              "Sauda deleted, but the app notification could not be sent."
-            );
-          } else if (data.notificationDelivery?.skipped) {
-            toast.error(
-              `${data.notificationDelivery.skipped} registered user(s) need an app user ID to receive this sauda update.`
+              "Sauda deleted, but the HansariaConnect update could not be sent."
             );
           }
         }

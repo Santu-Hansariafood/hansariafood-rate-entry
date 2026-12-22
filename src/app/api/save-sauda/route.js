@@ -12,11 +12,7 @@ import {
 } from "@/lib/email/templates/saudaTemplate";
 import DeletedSauda from "@/models/DeletedSauda";
 import { emitNotification } from "@/lib/socket";
-import {
-  sendSaudaUpdateSms,
-  sendSaudaBidAcceptedSms,
-  sendSaudaBidSms,
-} from "@/lib/hansariaMessages";
+import { sendSaudaUpdateSms } from "@/lib/hansariaMessages";
 import { validationPatterns } from "@/utils/validationPatterns/validationPatterns";
 import { rateLimitGuard } from "@/lib/apiUtils";
 import stateCityData from "@/data/state-city.json";
@@ -343,42 +339,9 @@ export async function POST(req) {
         console.error("Failed to send sauda update SMS:", messageError);
         notificationDelivery = {
           sent: messageError.delivered || 0,
+          failed: messageError.failed || 0,
+          skipped: messageError.skipped || 0,
           error: messageError.message,
-        };
-      }
-    }
-
-    // Send bid notifications to registered users with valid mobile numbers.
-    let bidNotificationDelivery = null;
-    let bidAcceptedNotificationDelivery = null;
-    if (shouldSendSmsNotification) {
-      try {
-        bidNotificationDelivery = await sendSaudaBidSms(
-          existingEntry.company,
-          Object.values(notificationEntries).flat(),
-        );
-      } catch (bidError) {
-        console.error("Failed to send sauda bid SMS:", bidError);
-        bidNotificationDelivery = {
-          sent: bidError.delivered || 0,
-          error: bidError.message,
-        };
-      }
-
-      try {
-        bidAcceptedNotificationDelivery = await sendSaudaBidAcceptedSms(
-          existingEntry.company,
-          Object.values(notificationEntries).flat(),
-          existingEntry.mobile,
-        );
-      } catch (bidAcceptedError) {
-        console.error(
-          "Failed to send accepted sauda bid SMS:",
-          bidAcceptedError,
-        );
-        bidAcceptedNotificationDelivery = {
-          sent: bidAcceptedError.delivered || 0,
-          error: bidAcceptedError.message,
         };
       }
     }
@@ -388,8 +351,6 @@ export async function POST(req) {
         message: "Sauda entry saved successfully",
         entry: existingEntry,
         notificationDelivery,
-        bidNotificationDelivery,
-        bidAcceptedNotificationDelivery,
       },
       { status: 201 },
     );
