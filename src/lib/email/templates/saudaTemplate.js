@@ -60,9 +60,18 @@ export const generateSaudaEmailTemplate = ({
   let totalTons = 0;
   let totalValue = 0;
 
+  const htmlEntities = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+  const escapeHtml = (value) =>
+    String(value ?? "").replace(/[&<>"']/g, (character) => htmlEntities[character]);
   const entriesList = [];
   const formatSaudaNo = (value) =>
-    value ? value.toString().split("-").pop() : "-";
+    escapeHtml(value ? value.toString().split("-").pop() : "-");
 
   if (saudaEntries instanceof Map) {
     for (const [key, list] of saudaEntries.entries()) {
@@ -100,19 +109,19 @@ export const generateSaudaEmailTemplate = ({
 
     tableRows += `
       <tr>
-        <td style="padding: 14px 10px; text-align: center; border-bottom: 1px solid #e5e7eb;">${slNo++}</td>
-        ${showCompany ? `<td style="padding: 14px 10px; border-bottom: 1px solid #e5e7eb;">${entry.company || "-"}</td>` : ""}
-        <td style="padding: 14px 10px; border-bottom: 1px solid #e5e7eb;">${entry.groupNames?.join(", ") || "Ungrouped Companies"}</td>
-        <td style="padding: 14px 10px; border-bottom: 1px solid #e5e7eb;">${entry.location || "-"}</td>
-        <td style="padding: 14px 10px; border-bottom: 1px solid #e5e7eb;">${entry.unit || "-"}</td>
-        <td style="padding: 14px 10px; border-bottom: 1px solid #e5e7eb;">${entry.commodity || "-"}</td>
-        <td style="padding: 14px 10px; text-align: right; border-bottom: 1px solid #e5e7eb;">₹${rate.toFixed(2)}</td>
-        <td style="padding: 14px 10px; text-align: right; border-bottom: 1px solid #e5e7eb;">${tons.toFixed(3)}</td>
-        <td style="padding: 14px 10px; text-align: right; border-bottom: 1px solid #e5e7eb;">${itemValue.toLocaleString("en-IN", { style: "currency", currency: "INR" })}</td>
-        <td style="padding: 14px 10px; border-bottom: 1px solid #e5e7eb;">${entry.sellerCompany || "-"}</td>
-        <td style="padding: 14px 10px; border-bottom: 1px solid #e5e7eb;">${entry.deliveryDate || "-"}</td>
-        <td style="padding: 14px 10px; border-bottom: 1px solid #e5e7eb;">${entry.others || "-"}</td>
-        <td style="padding: 14px 10px; text-align: center; font-weight: 600; border-bottom: 1px solid #e5e7eb;">${formatSaudaNo(entry.saudaNo)}</td>
+        <td style="padding: 8px 7px; text-align: center; border-bottom: 1px solid #e5e7eb;">${slNo++}</td>
+        ${showCompany ? `<td style="padding: 8px 7px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(entry.company || "-")}</td>` : ""}
+        <td style="padding: 8px 7px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(entry.groupNames?.join(", ") || "Ungrouped Companies")}</td>
+        <td style="padding: 8px 7px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(entry.location || "-")}</td>
+        <td style="padding: 8px 7px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(entry.unit || "-")}</td>
+        <td style="padding: 8px 7px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(entry.commodity || "-")}</td>
+        <td style="padding: 8px 7px; text-align: right; border-bottom: 1px solid #e5e7eb;">₹${rate.toFixed(2)}</td>
+        <td style="padding: 8px 7px; text-align: right; border-bottom: 1px solid #e5e7eb;">${tons.toFixed(3)}</td>
+        <td style="padding: 8px 7px; text-align: right; border-bottom: 1px solid #e5e7eb;">${itemValue.toLocaleString("en-IN", { style: "currency", currency: "INR" })}</td>
+        <td style="padding: 8px 7px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(entry.sellerCompany || "-")}</td>
+        <td style="padding: 8px 7px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(entry.deliveryDate || "-")}</td>
+        <td style="padding: 8px 7px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(entry.others || "-")}</td>
+        <td style="padding: 8px 7px; text-align: center; font-weight: 600; border-bottom: 1px solid #e5e7eb;">${formatSaudaNo(entry.saudaNo)}</td>
       </tr>
     `;
   });
@@ -123,7 +132,7 @@ export const generateSaudaEmailTemplate = ({
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Daily Sauda Report - ${date}</title>
+      <title>Daily Sauda Report - ${escapeHtml(date)}</title>
       <style>
         * {
           margin: 0;
@@ -131,123 +140,109 @@ export const generateSaudaEmailTemplate = ({
           box-sizing: border-box;
         }
         body {
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
-          color: #1a202c;
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          line-height: 1.6;
+          font-family: Arial, Helvetica, sans-serif;
+          color: #1f2937;
+          background: #f3f4f6;
+          line-height: 1.5;
           min-height: 100vh;
-          padding: 40px 20px;
+          padding: 24px 12px;
         }
         .container {
           width: 100%;
-          max-width: 1100px;
+          max-width: 1200px;
           margin: 0 auto;
         }
         .email-wrapper {
-          background: linear-gradient(180deg, #ffffff 0%, #f7fafc 100%);
-          border-radius: 20px;
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.5);
+          background: #ffffff;
+          border: 1px solid #e5e7eb;
+          border-radius: 8px;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
           overflow: hidden;
         }
         .header {
-          background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #60a5fa 100%);
+          background: #0f766e;
           color: white;
-          padding: 50px 40px;
+          padding: 28px 24px;
           text-align: center;
-          position: relative;
-          overflow: hidden;
-        }
-        .header::before {
-          content: '';
-          position: absolute;
-          top: -50%;
-          left: -50%;
-          width: 200%;
-          height: 200%;
-          background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-          animation: shimmer 3s infinite;
-        }
-        @keyframes shimmer {
-          0% { transform: translateX(-100%) translateY(-100%); }
-          100% { transform: translateX(100%) translateY(100%); }
         }
         .header-content {
           position: relative;
-          z-index: 1;
         }
         .header h1 {
-          font-size: 36px;
-          font-weight: 800;
-          margin-bottom: 12px;
-          letter-spacing: 1px;
-          text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          font-size: 24px;
+          font-weight: 700;
+          margin-bottom: 4px;
         }
         .header p {
-          font-size: 18px;
+          font-size: 14px;
           opacity: 0.95;
-          font-weight: 500;
+          font-weight: 400;
         }
         .content {
-          padding: 45px 40px;
+          padding: 24px;
         }
         .status-badge {
-          display: inline-flex;
+          display: inline-block;
           align-items: center;
           gap: 8px;
-          background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-          color: white;
-          padding: 12px 24px;
-          border-radius: 30px;
-          font-size: 14px;
+          background: #ecfdf5;
+          border: 1px solid #a7f3d0;
+          color: #047857;
+          padding: 6px 12px;
+          border-radius: 4px;
+          font-size: 12px;
           font-weight: 600;
-          margin-bottom: 30px;
-          box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+          margin-bottom: 16px;
         }
         .status-badge svg {
-          width: 18px;
-          height: 18px;
+          width: 14px;
+          height: 14px;
+          margin-right: 4px;
+          vertical-align: middle;
         }
         .info-bar {
-          background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-          border-left: 5px solid #0ea5e9;
-          padding: 20px 25px;
-          border-radius: 12px;
-          margin-bottom: 30px;
-          box-shadow: 0 2px 8px rgba(14, 165, 233, 0.1);
+          background: #f8fafc;
+          border: 1px solid #e5e7eb;
+          border-left: 3px solid #0f766e;
+          padding: 12px 16px;
+          border-radius: 4px;
+          margin-bottom: 16px;
         }
         .info-bar p {
-          font-size: 15px;
-          color: #0369a1;
+          font-size: 13px;
+          color: #334155;
           margin: 0;
         }
         .info-bar strong {
-          color: #0c4a6e;
+          color: #334155;
           font-weight: 700;
         }
         .meta-section {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 30px;
-          padding: 24px;
-          background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-          border-radius: 12px;
-          box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);
+          display: block;
+          margin-bottom: 16px;
+          padding: 12px 16px;
+          background: #f8fafc;
+          border: 1px solid #e5e7eb;
+          border-radius: 4px;
         }
         .meta-item {
-          font-size: 15px;
-          color: #92400e;
+          display: inline-block;
+          width: 48%;
+          font-size: 13px;
+          color: #475569;
         }
         .meta-item strong {
-          color: #78350f;
+          color: #111827;
           font-weight: 700;
-          font-size: 16px;
+          font-size: 13px;
         }
         .table-container {
           background: white;
-          border-radius: 16px;
+          border: 1px solid #d1d5db;
+          border-radius: 4px;
           overflow: hidden;
-          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
-          margin-bottom: 30px;
+          box-shadow: none;
+          margin-bottom: 20px;
         }
         .table-wrapper {
           overflow-x: auto;
@@ -255,62 +250,63 @@ export const generateSaudaEmailTemplate = ({
         }
         table {
           width: 100%;
-          min-width: 1400px;
+          min-width: 1100px;
           border-collapse: collapse;
-          font-size: 14px;
+          font-size: 11px;
         }
         th {
-          background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
-          color: white;
-          padding: 16px 12px;
+          background: #f1f5f9;
+          color: #1f2937;
+          padding: 9px 7px;
+          border-bottom: 2px solid #cbd5e1;
           text-align: left;
           font-weight: 700;
-          font-size: 12px;
+          font-size: 10px;
           text-transform: uppercase;
-          letter-spacing: 0.8px;
+          letter-spacing: 0.3px;
           white-space: nowrap;
         }
         td {
           color: #374151;
-          font-size: 14px;
+          font-size: 11px;
           white-space: nowrap;
         }
         tbody tr:nth-child(even) {
           background-color: #f9fafb;
         }
         tbody tr:hover {
-          background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+          background: #f1f5f9;
         }
         .total-row {
-          background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
+          background: #ecfdf5 !important;
         }
         .total-row td {
-          padding: 20px 12px;
-          font-size: 16px;
-          color: white;
+          padding: 12px 8px;
+          font-size: 13px;
+          color: #065f46;
           font-weight: 700;
-          border-top: 3px solid #1e40af;
+          border-top: 2px solid #10b981;
         }
         .footer {
-          margin-top: 45px;
-          padding-top: 30px;
-          border-top: 2px solid #e5e7eb;
-          text-align: right;
+          margin-top: 24px;
+          padding-top: 16px;
+          border-top: 1px solid #e5e7eb;
+          text-align: left;
         }
         .footer p {
-          font-size: 14px;
+          font-size: 12px;
           color: #6b7280;
-          line-height: 2;
+          line-height: 1.6;
         }
         .company-signature {
-          margin-top: 20px;
-          font-size: 16px;
+          margin-top: 8px;
+          font-size: 14px;
           color: #1f2937;
           font-weight: 700;
         }
         .company-name {
-          margin-top: 8px;
-          font-size: 13px;
+          margin-top: 2px;
+          font-size: 12px;
           color: #4b5563;
           font-weight: 600;
         }
@@ -328,6 +324,16 @@ export const generateSaudaEmailTemplate = ({
             display: block;
           }
         }
+        @media (max-width: 640px) {
+          .content {
+            padding: 16px 12px;
+          }
+          .meta-item {
+            display: block;
+            width: 100%;
+            margin: 3px 0;
+          }
+        }
       </style>
     </head>
     <body>
@@ -335,7 +341,7 @@ export const generateSaudaEmailTemplate = ({
         <div class="email-wrapper">
           <div class="header">
             <div class="header-content">
-              <h1>${company}</h1>
+              <h1>${escapeHtml(company)}</h1>
               <p>Daily Sauda Report</p>
             </div>
           </div>
@@ -350,16 +356,16 @@ export const generateSaudaEmailTemplate = ({
             
             <div class="info-bar">
               ${infoText
-                ? `<p>${infoText}</p>`
-                : `<p><strong>Confirmed by:</strong> ${userName || userEmail || "Unknown"}</p>`}
+                ? `<p>${escapeHtml(infoText)}</p>`
+                : `<p><strong>Confirmed by:</strong> ${escapeHtml(userName || userEmail || "Unknown")}</p>`}
             </div>
 
             <div class="meta-section">
               <div class="meta-item">
-                <strong>Date:</strong> ${date}
+                <strong>Date:</strong> ${escapeHtml(date)}
               </div>
               <div class="meta-item">
-                <strong>Time:</strong> ${time || new Date().toLocaleTimeString()}
+                <strong>Time:</strong> ${escapeHtml(time || new Date().toLocaleTimeString())}
               </div>
             </div>
 
