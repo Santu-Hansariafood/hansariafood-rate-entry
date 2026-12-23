@@ -7,17 +7,19 @@ import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 import Loading from "../../Loading/Loading";
 import { toast } from "@/utils/toast/toast";
 import { useSession } from "next-auth/react";
-import { useUser } from "@/context/UserContext";
 import debounce from "lodash.debounce";
 
 const SariaAI = () => {
   const { data: session } = useSession();
-  const { mobile } = useUser();
 
   if (!session) {
     return null;
   }
 
+  return <SariaAIChat session={session} />;
+};
+
+const SariaAIChat = ({ session }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([]);
