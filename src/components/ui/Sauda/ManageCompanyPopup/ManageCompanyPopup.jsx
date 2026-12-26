@@ -138,7 +138,7 @@ export default function ManageCompanyPopup({
 
   return (
     <Suspense fallback={<Loading />}>
-      <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 dark:bg-black/80 backdrop-blur-sm p-2 pt-16 sm:p-4 sm:pt-20">
+      <div className="fixed inset-0 z-[70] flex items-start justify-center bg-black/50 dark:bg-black/80 backdrop-blur-sm p-2 pt-16 sm:p-4 sm:pt-20">
         <div className="relative w-full max-w-7xl max-h-[calc(100dvh-4.5rem)] sm:max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-800 p-3 sm:p-6 shadow-2xl border border-gray-200 dark:border-gray-700">
           <div className="sticky top-0 z-20 -mx-3 -mt-3 mb-4 flex flex-col gap-3 border-b border-gray-200 bg-gradient-to-br from-white to-gray-50 px-3 pb-4 pt-3 dark:border-gray-700 dark:from-gray-900 dark:to-gray-800 sm:-mx-6 sm:-mt-6 sm:mb-6 sm:px-6 sm:pt-6">
             <button

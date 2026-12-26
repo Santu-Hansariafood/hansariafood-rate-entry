@@ -78,7 +78,7 @@ const RateUpdatePopup = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-16 backdrop-blur-sm sm:p-6 sm:pt-20"
+            className="fixed inset-0 z-[80] flex items-start justify-center bg-black/60 p-4 pt-16 backdrop-blur-sm sm:p-6 sm:pt-20"
             onClick={() => setOpen(false)}
           >
             <motion.div

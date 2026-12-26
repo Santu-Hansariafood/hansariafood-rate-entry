@@ -226,7 +226,7 @@ export default function Rate() {
 
   const renderRateTable = (
     <Suspense fallback={<Loading />}>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4">
+      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-2 sm:p-4">
       <div className="relative max-h-[calc(100dvh-1rem)] min-w-0 w-full max-w-4xl overflow-y-auto overscroll-contain rounded-xl bg-white p-4 shadow-2xl transition-all dark:bg-gray-900 sm:max-h-[calc(100dvh-2rem)] sm:p-6">
           <button
             onClick={() => setSelectedCompany(null)}
@@ -257,7 +257,7 @@ export default function Rate() {
           {showRatePopup && (
             <>
               <motion.div
-                className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+                className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60]"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -265,7 +265,7 @@ export default function Rate() {
                 onClick={() => setShowRatePopup(false)}
               />
               <motion.div
-                className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                className="fixed inset-0 z-[70] flex items-center justify-center p-4"
                 initial={{ opacity: 0, scale: 0.9, y: 30 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.9, y: 30 }}
