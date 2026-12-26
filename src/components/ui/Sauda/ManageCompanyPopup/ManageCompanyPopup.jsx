@@ -138,23 +138,27 @@ export default function ManageCompanyPopup({
 
   return (
     <Suspense fallback={<Loading />}>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/80 backdrop-blur-sm p-2 sm:p-4">
-        <div className="relative w-full max-w-7xl max-h-[calc(100dvh-1rem)] sm:max-h-[95vh] overflow-y-auto rounded-2xl bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-800 p-3 sm:p-6 shadow-2xl border border-gray-200 dark:border-gray-700">
-          <button
-            aria-label="Close"
-            onClick={() => onClose("red")}
-            className="absolute right-4 top-4 rounded-full p-2 text-gray-500 dark:text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200"
-          >
-            <X className="h-5 w-5" />
-          </button>
+      <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 dark:bg-black/80 backdrop-blur-sm p-2 pt-16 sm:p-4 sm:pt-20">
+        <div className="relative w-full max-w-7xl max-h-[calc(100dvh-4.5rem)] sm:max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-800 p-3 sm:p-6 shadow-2xl border border-gray-200 dark:border-gray-700">
+          <div className="sticky top-0 z-20 -mx-3 -mt-3 mb-4 flex flex-col gap-3 border-b border-gray-200 bg-gradient-to-br from-white to-gray-50 px-3 pb-4 pt-3 dark:border-gray-700 dark:from-gray-900 dark:to-gray-800 sm:-mx-6 sm:-mt-6 sm:mb-6 sm:px-6 sm:pt-6">
+            <button
+              aria-label="Close"
+              onClick={() => onClose("red")}
+              className="absolute right-3 top-3 rounded-full p-2 text-gray-500 dark:text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 sm:right-6 sm:top-6"
+            >
+              <X className="h-5 w-5" />
+            </button>
 
-          <div className="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-gray-200 dark:border-gray-700">
-            <Title text={companyDetail.name} />
-            <div className="flex items-center gap-4">
-              <p className="text-sm font-semibold text-gray-600 dark:text-gray-400">
-                📅 Date:{" "}
-                <span className="text-red-600 dark:text-red-400">{today}</span>
-              </p>
+            <div className="flex flex-col gap-3 pr-10 sm:flex-row sm:items-center sm:justify-between">
+              <Title text={companyDetail.name} />
+              <div className="flex items-center gap-4">
+                <p className="text-sm font-semibold text-gray-600 dark:text-gray-400">
+                  📅 Date:{" "}
+                  <span className="text-red-600 dark:text-red-400">
+                    {today}
+                  </span>
+                </p>
+              </div>
             </div>
           </div>
 
