@@ -325,13 +325,6 @@ const queueHansariaBulkTemplateMessage = async (recipients, variables) => {
     );
   }
 
-  if (result?.queued !== true) {
-    throw new Error(
-      result?.error ||
-        "HansariaConnect did not confirm the bulk template job",
-    );
-  }
-
   return {
     jobId: result.jobId,
     statusUrl: result.statusUrl,
