@@ -180,16 +180,20 @@ const getRegisteredMobileRecipients = async () => {
   const users = await User.find({
     mobile: { $exists: true, $ne: null },
   })
-    .select("mobile -_id")
+    .select("mobile language -_id")
     .lean();
 
-  const recipients = [
-    ...new Set(
-      users
-        .map((user) => normalizeRecipientMobile(user.mobile))
-        .filter(Boolean),
-    ),
-  ];
+  const recipientByMobile = new Map();
+  for (const user of users) {
+    const toUserId = normalizeRecipientMobile(user.mobile);
+    if (toUserId && !recipientByMobile.has(toUserId)) {
+      recipientByMobile.set(toUserId, {
+        toUserId,
+        language: user.language || "en",
+      });
+    }
+  }
+  const recipients = [...recipientByMobile.values()];
 
   return { recipients, skipped: users.length - recipients.length };
 };
@@ -235,7 +239,7 @@ const queueHansariaBulkMessage = async (recipients, text) => {
     },
     body: JSON.stringify({
       text,
-      recipients: recipients.map((toUserId) => ({
+      recipients: recipients.map(({ toUserId }) => ({
         toUserId,
         variables: {},
       })),
@@ -294,9 +298,9 @@ const queueHansariaBulkTemplateMessage = async (recipients, variables) => {
       adminId,
       ...(config.senderUserId ? { fromUserId: config.senderUserId } : {}),
       templateId,
-      recipients: recipients.map((toUserId) => ({
+      recipients: recipients.map(({ toUserId, language }) => ({
         toUserId,
-        language: "en",
+        language: language || "en",
         variables,
       })),
     }),
