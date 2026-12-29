@@ -207,7 +207,10 @@ const getSmsConfiguration = () => {
     throw new Error("Missing message API configuration: HANSARIA_API_KEY");
   }
 
-  return { apiKey };
+  return {
+    apiKey,
+    senderUserId: process.env.HANSARIA_SENDER_USER_ID?.trim(),
+  };
 };
 
 const getBulkMessageEndpoint = () => {
@@ -234,10 +237,12 @@ const queueHansariaBulkTemplateMessage = async (
   const adminId = process.env.HANSARIA_ADMIN_ID?.trim();
   const templateId = process.env[templateIdEnv]?.trim();
   const fromPhoneNumber = process.env.HANSARIA_FROM_PHONE_NUMBER?.trim();
+  const senderConfigured = fromPhoneNumber || config.senderUserId;
   const missing = [
     !adminId && "HANSARIA_ADMIN_ID",
     !templateId && templateIdEnv,
-    !fromPhoneNumber && "HANSARIA_FROM_PHONE_NUMBER",
+    !senderConfigured &&
+      "HANSARIA_FROM_PHONE_NUMBER or HANSARIA_SENDER_USER_ID",
   ].filter(Boolean);
   if (missing.length > 0) {
     throw new Error(
@@ -254,7 +259,9 @@ const queueHansariaBulkTemplateMessage = async (
     body: JSON.stringify({
       adminId,
       templateId,
-      fromPhoneNumber,
+      ...(fromPhoneNumber
+        ? { fromPhoneNumber }
+        : { fromUserId: config.senderUserId }),
       recipients: recipients.map(({ toUserId, language }) => ({
         toUserId,
         language: language || "en",
