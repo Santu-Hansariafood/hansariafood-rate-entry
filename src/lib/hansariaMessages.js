@@ -284,8 +284,7 @@ const queueHansariaBulkTemplateMessage = async (
 
   if (!response.ok) {
     throw new Error(
-      result?.error ||
-        `Bulk template request failed with HTTP ${response.status}`,
+      `${result?.error || "Bulk template request failed"} (HTTP ${response.status})`,
     );
   }
 
