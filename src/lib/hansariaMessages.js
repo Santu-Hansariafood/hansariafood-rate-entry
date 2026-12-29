@@ -207,10 +207,7 @@ const getSmsConfiguration = () => {
     throw new Error("Missing message API configuration: HANSARIA_API_KEY");
   }
 
-  return {
-    apiKey,
-    senderUserId: process.env.HANSARIA_SENDER_USER_ID?.trim(),
-  };
+  return { apiKey };
 };
 
 const getBulkMessageEndpoint = () => {
@@ -228,63 +225,23 @@ const getBulkMessageEndpoint = () => {
   return url.toString();
 };
 
-const queueHansariaBulkMessage = async (recipients, text) => {
-  const config = getSmsConfiguration();
-
-  const response = await fetch(getBulkMessageEndpoint(), {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      text,
-      recipients: recipients.map(({ toUserId }) => ({
-        toUserId,
-        variables: {},
-      })),
-      ...(config.senderUserId ? { fromUserId: config.senderUserId } : {}),
-    }),
-    signal: AbortSignal.timeout(15000),
-  });
-
-  let result;
-  try {
-    result = await response.json();
-  } catch (error) {
-    if (response.ok) {
-      throw new Error("Message API returned an invalid JSON response", {
-        cause: error,
-      });
-    }
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      result?.error ||
-        `Bulk message request failed with HTTP ${response.status}`,
-    );
-  }
-
-  if (result?.queued !== true) {
-    throw new Error(
-      result?.error || "HansariaConnect did not confirm the bulk message job",
-    );
-  }
-
-  return {
-    jobId: result.jobId,
-    statusUrl: result.statusUrl,
-  };
-};
-
-const queueHansariaBulkTemplateMessage = async (recipients, variables) => {
+const queueHansariaBulkTemplateMessage = async (
+  recipients,
+  templateIdEnv,
+  variables,
+) => {
   const config = getSmsConfiguration();
   const adminId = process.env.HANSARIA_ADMIN_ID?.trim();
-  const templateId = process.env.HANSARIA_TEMPLATE_ID?.trim();
-  if (!adminId || !templateId) {
+  const templateId = process.env[templateIdEnv]?.trim();
+  const fromPhoneNumber = process.env.HANSARIA_FROM_PHONE_NUMBER?.trim();
+  const missing = [
+    !adminId && "HANSARIA_ADMIN_ID",
+    !templateId && templateIdEnv,
+    !fromPhoneNumber && "HANSARIA_FROM_PHONE_NUMBER",
+  ].filter(Boolean);
+  if (missing.length > 0) {
     throw new Error(
-      "Missing message API configuration: HANSARIA_ADMIN_ID and HANSARIA_TEMPLATE_ID",
+      `Missing message API configuration: ${missing.join(", ")}`,
     );
   }
 
@@ -296,8 +253,8 @@ const queueHansariaBulkTemplateMessage = async (recipients, variables) => {
     },
     body: JSON.stringify({
       adminId,
-      ...(config.senderUserId ? { fromUserId: config.senderUserId } : {}),
       templateId,
+      fromPhoneNumber,
       recipients: recipients.map(({ toUserId, language }) => ({
         toUserId,
         language: language || "en",
@@ -392,26 +349,11 @@ const queueBulkRequestsToRecipients = async (
   };
 };
 
-const queueBulkMessagesToRecipients = async (recipients, text, skipped = 0) => {
-  const message = String(text ?? "").trim();
-  if (!message) throw new Error("Message text is required");
-  return queueBulkRequestsToRecipients(
-    recipients,
-    (batch) => queueHansariaBulkMessage(batch, message),
-    skipped,
-  );
-};
-
-const queueBulkMessagesToRegisteredUsers = async (text) => {
-  const { recipients, skipped } = await getRegisteredMobileRecipients();
-  return queueBulkMessagesToRecipients(recipients, text, skipped);
-};
-
-const queueBulkTemplatesToRegisteredUsers = async (variables) => {
+const queueBulkTemplatesToRegisteredUsers = async (templateIdEnv, variables) => {
   const { recipients, skipped } = await getRegisteredMobileRecipients();
   return queueBulkRequestsToRecipients(
     recipients,
-    (batch) => queueHansariaBulkTemplateMessage(batch, variables),
+    (batch) => queueHansariaBulkTemplateMessage(batch, templateIdEnv, variables),
     skipped,
   );
 };
@@ -475,7 +417,10 @@ export const sendRateUpdateSms = async (rate) => {
 
   let delivery;
   try {
-    delivery = await queueBulkTemplatesToRegisteredUsers(variables);
+    delivery = await queueBulkTemplatesToRegisteredUsers(
+      "HANSARIA_TEMPLATE_ID",
+      variables,
+    );
   } catch (error) {
     if (error.jobs?.length) {
       error.trackingSaved = await saveLatestRateNotificationJob(
@@ -523,11 +468,16 @@ export const sendSaudaUpdateSms = ({
   date,
   time,
   saudaDetails,
-}) =>
-  queueBulkMessagesToRegisteredUsers(
-    [
-      `Sauda update: ${formatSmsValue(company)}`,
-      `Date: ${formatSmsValue(date)}${time ? ` ${formatSmsValue(time)}` : ""}`,
-      formatSmsValue(saudaDetails),
-    ].join("\n"),
+}) => {
+  const variables = {
+    company: formatSmsValue(company),
+    date: formatSmsValue(date),
+    time: formatSmsValue(time),
+    saudaDetails: formatSmsValue(saudaDetails),
+  };
+
+  return queueBulkTemplatesToRegisteredUsers(
+    "HANSARIA_SAUDA_TEMPLATE_ID",
+    variables,
   );
+};
