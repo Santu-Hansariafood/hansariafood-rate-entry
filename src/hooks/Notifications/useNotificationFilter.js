@@ -12,8 +12,12 @@ export default function useNotificationFilter(
     let result = [...(notifications || [])]
       .filter((n) => n.newRate)
       .sort((a, b) => {
-        const aDate = new Date(a.lastUpdated || a.updatedAt || a.newRateDate || 0);
-        const bDate = new Date(b.lastUpdated || b.updatedAt || b.newRateDate || 0);
+        const aDate = new Date(
+          a.lastUpdated || a.updatedAt || a.newRateDate || a.date || 0,
+        );
+        const bDate = new Date(
+          b.lastUpdated || b.updatedAt || b.newRateDate || b.date || 0,
+        );
 
         const aTime = a.updateTime ? parseUpdateTime(a.updateTime) : 0;
         const bTime = b.updateTime ? parseUpdateTime(b.updateTime) : 0;
