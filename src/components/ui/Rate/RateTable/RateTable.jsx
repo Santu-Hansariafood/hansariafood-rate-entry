@@ -61,6 +61,7 @@ export default function RateTable({
   const [rates, setRates] = useState([]);
   const [allRates, setAllRates] = useState([]);
   const [editIndex, setEditIndex] = useState(null);
+  const [noBuyingSendingIndex, setNoBuyingSendingIndex] = useState(null);
   const [availableCommodities, setAvailableCommodities] = useState([]);
   const [selectedCommodities, setSelectedCommodities] = useState([]);
   const [isPending, startTransition] = useTransition();
@@ -265,6 +266,34 @@ export default function RateTable({
     }
   };
 
+  const handleNoBuying = async (index) => {
+    setNoBuyingSendingIndex(index);
+    try {
+      const { data } = await axiosInstance.post("/rate/no-buying", {
+        company: selectedCompany,
+      });
+      const delivery = data.notificationDelivery;
+      if (delivery?.error) {
+        toast.error(`No Buying notification failed: ${delivery.error}`);
+      } else if (delivery?.queuedRecipients > 0) {
+        toast.success(
+          `No Buying notification queued for ${delivery.queuedRecipients} registered user(s).`,
+        );
+      } else {
+        toast.error(
+          `No Buying notification was not queued. ${delivery?.skipped || 0} recipient(s) were skipped.`,
+        );
+      }
+    } catch (error) {
+      toast.error(
+        error.response?.data?.error || "Failed to queue No Buying notification.",
+      );
+      console.error("Failed to queue No Buying notification:", error);
+    } finally {
+      setNoBuyingSendingIndex(null);
+    }
+  };
+
   const toggleCommodity = (cmd) => {
     setSelectedCommodities((prev) =>
       prev.includes(cmd) ? prev.filter((c) => c !== cmd) : [...prev, cmd]
@@ -303,6 +332,8 @@ export default function RateTable({
         editIndex={editIndex}
         handleEdit={handleEdit}
         handleSave={handleSave}
+        handleNoBuying={handleNoBuying}
+        noBuyingSendingIndex={noBuyingSendingIndex}
         setRates={setRates}
         actualStartIndex={0}
         commodity={commodity}

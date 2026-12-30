@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Edit2, Save, X, UserCircle, PhoneCall } from "lucide-react";
+import { Ban, Edit2, Save, X, UserCircle, PhoneCall } from "lucide-react";
 import { toTitleCase } from "@/utils/formatName/formatName";
 
 export default function RateTableRow({
@@ -8,6 +8,8 @@ export default function RateTableRow({
   editIndex,
   handleEdit,
   handleSave,
+  handleNoBuying,
+  noBuyingSending,
   setRates,
   commodity,
   quantity,
@@ -174,14 +176,27 @@ export default function RateTableRow({
             </motion.button>
           </div>
         ) : (
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => handleEdit(index)}
-            className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 flex items-center gap-2"
-          >
-            <Edit2 className="w-4 h-4" /> Edit
-          </motion.button>
+          <div className="flex items-center justify-center gap-2">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => handleEdit(index)}
+              className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 flex items-center gap-2"
+            >
+              <Edit2 className="w-4 h-4" /> Edit
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => handleNoBuying(index)}
+              disabled={noBuyingSending}
+              aria-label={`Send No Buying notification for ${rate.location}`}
+              title="No Buying"
+              className="rounded-lg bg-amber-500 p-2 text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Ban className="h-5 w-5" />
+            </motion.button>
+          </div>
         )}
       </td>
     </motion.tr>

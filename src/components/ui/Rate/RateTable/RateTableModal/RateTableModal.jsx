@@ -27,6 +27,8 @@ export default function RateTableModal({
   editIndex,
   handleEdit,
   handleSave,
+  handleNoBuying,
+  noBuyingSendingIndex,
   setRates,
   actualStartIndex,
   children,
@@ -115,6 +117,8 @@ export default function RateTableModal({
               editIndex={editIndex}
               handleEdit={handleEdit}
               handleSave={handleSave}
+              handleNoBuying={handleNoBuying}
+              noBuyingSendingIndex={noBuyingSendingIndex}
               setRates={setRates}
               actualStartIndex={actualStartIndex}
               commodity={commodity}

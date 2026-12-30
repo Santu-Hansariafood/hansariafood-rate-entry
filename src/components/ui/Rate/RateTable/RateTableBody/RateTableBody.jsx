@@ -15,6 +15,8 @@ export default function RateTableBody({
   editIndex,
   handleEdit,
   handleSave,
+  handleNoBuying,
+  noBuyingSendingIndex,
   setRates,
   actualStartIndex,
   commodity,
@@ -114,6 +116,8 @@ export default function RateTableBody({
                               editIndex={editIndex}
                               handleEdit={handleEdit}
                               handleSave={handleSave}
+                              handleNoBuying={handleNoBuying}
+                              noBuyingSending={noBuyingSendingIndex === rate.actualIndex}
                               setRates={setRates}
                               commodity={rate.commodity}
                             />

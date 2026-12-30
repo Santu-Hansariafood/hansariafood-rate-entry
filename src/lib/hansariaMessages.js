@@ -469,6 +469,33 @@ export const queueRateUpdateNotification = async (payload) => {
   }
 };
 
+export const queueNoBuyingNotification = async (company) => {
+  const updated = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date());
+  const variables = {
+    commodity: "No Buying",
+    company: formatSmsValue(company),
+    location: "No Buying",
+    rate: "",
+    quantity: "",
+    updated,
+  };
+
+  const delivery = await queueBulkTemplatesToRegisteredUsers(
+    "HANSARIA_TEMPLATE_ID",
+    variables,
+  );
+  return {
+    ...delivery,
+    status: delivery.queued ? "queued" : "skipped",
+    deliveryConfirmed: false,
+  };
+};
+
 export const sendSaudaUpdateSms = ({
   company,
   date,
