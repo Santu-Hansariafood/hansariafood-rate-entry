@@ -274,21 +274,22 @@ export default function RateTable({
       });
       const delivery = data.notificationDelivery;
       if (delivery?.error) {
-        toast.error(`No Buying notification failed: ${delivery.error}`);
+        toast.error(`Rate notification (no buying) failed: ${delivery.error}`);
       } else if (delivery?.queuedRecipients > 0) {
         toast.success(
-          `No Buying notification queued for ${delivery.queuedRecipients} registered user(s).`,
+          `Rate notification (no buying) queued for ${delivery.queuedRecipients} registered user(s).`,
         );
       } else {
         toast.error(
-          `No Buying notification was not queued. ${delivery?.skipped || 0} recipient(s) were skipped.`,
+          `Rate notification (no buying) was not queued. ${delivery?.skipped || 0} recipient(s) were skipped.`,
         );
       }
     } catch (error) {
       toast.error(
-        error.response?.data?.error || "Failed to queue No Buying notification.",
+        error.response?.data?.error ||
+          "Failed to queue rate notification (no buying).",
       );
-      console.error("Failed to queue No Buying notification:", error);
+      console.error("Failed to queue rate notification (no buying):", error);
     } finally {
       setNoBuyingSendingIndex(null);
     }

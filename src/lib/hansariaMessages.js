@@ -477,11 +477,11 @@ export const queueNoBuyingNotification = async (company) => {
     year: "numeric",
   }).format(new Date());
   const variables = {
-    commodity: "No Buying",
+    commodity: "no buying",
     company: formatSmsValue(company),
-    location: "No Buying",
-    rate: "",
-    quantity: "",
+    location: "no buying",
+    rate: "0",
+    quantity: "0",
     updated,
   };
 
