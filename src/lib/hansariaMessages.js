@@ -198,15 +198,15 @@ const getRegisteredMobileRecipients = async () => {
   return { recipients, skipped: users.length - recipients.length };
 };
 
-const TEMPLATE_MESSAGE_ENDPOINT = "https://hfconnect.in/api/v1/messages";
-const TEMPLATE_SEND_CONCURRENCY = 10;
+const BULK_TEMPLATE_ENDPOINT = "https://hfconnect.in/api/v1/messages/bulk";
+const BULK_RECIPIENT_LIMIT = 1000;
 
 const getTemplateMessageConfiguration = (templateIdEnv) => {
   const apiKey =
     process.env.HFCONNECT_API_KEY?.trim() ||
     process.env.HANSARIA_API_KEY?.trim();
   const adminId = process.env.HANSARIA_ADMIN_ID?.trim();
-  const senderUserId = process.env.HANSARIA_SENDER_USER_ID?.trim();
+  const senderPhoneNumber = process.env.HANSARIA_FROM_PHONE_NUMBER?.trim();
   const templateId = process.env[templateIdEnv]?.trim();
   const missing = [
     !apiKey && "HFCONNECT_API_KEY or HANSARIA_API_KEY",
@@ -220,28 +220,27 @@ const getTemplateMessageConfiguration = (templateIdEnv) => {
   }
 
   const endpoint =
-    process.env.HFCONNECT_MESSAGES_ENDPOINT?.trim() ||
-    TEMPLATE_MESSAGE_ENDPOINT;
+    process.env.HANSARIA_BULK_ENDPOINT?.trim() || BULK_TEMPLATE_ENDPOINT;
   let url;
   try {
     url = new URL(endpoint);
   } catch {
-    throw new Error("HFCONNECT_MESSAGES_ENDPOINT must be a valid HTTPS URL");
+    throw new Error("HANSARIA_BULK_ENDPOINT must be a valid HTTPS URL");
   }
   if (url.protocol !== "https:") {
-    throw new Error("HFCONNECT_MESSAGES_ENDPOINT must use HTTPS");
+    throw new Error("HANSARIA_BULK_ENDPOINT must use HTTPS");
   }
 
   return {
     apiKey,
     adminId,
-    senderUserId,
+    senderPhoneNumber,
     templateId,
     endpoint: url.toString(),
   };
 };
 
-const sendTemplateMessage = async (recipient, variables, config) => {
+const queueBulkTemplateMessage = async (recipients, variables, config) => {
   const response = await fetch(config.endpoint, {
     method: "POST",
     headers: {
@@ -251,10 +250,14 @@ const sendTemplateMessage = async (recipient, variables, config) => {
     body: JSON.stringify({
       adminId: config.adminId,
       templateId: config.templateId,
-      ...(config.senderUserId ? { fromUserId: config.senderUserId } : {}),
-      language: recipient.language || "en",
-      toUserId: recipient.toUserId,
-      variables,
+      ...(config.senderPhoneNumber
+        ? { fromPhoneNumber: config.senderPhoneNumber }
+        : {}),
+      recipients: recipients.map((recipient) => ({
+        toUserId: recipient.toUserId,
+        language: recipient.language || "en",
+        variables,
+      })),
     }),
     signal: AbortSignal.timeout(15000),
   });
@@ -272,7 +275,7 @@ const sendTemplateMessage = async (recipient, variables, config) => {
 
   if (!response.ok || result?.success === false) {
     const message =
-      result?.error || `Message request failed with HTTP ${response.status}`;
+      result?.error || `Bulk message request failed with HTTP ${response.status}`;
     if (response.status === 429) {
       const retryAfter = response.headers.get("Retry-After") || "1";
       throw new Error(`${message}; retry after ${retryAfter} seconds`);
@@ -280,7 +283,31 @@ const sendTemplateMessage = async (recipient, variables, config) => {
     throw new Error(message);
   }
 
-  return result;
+  const queuedRecipients = result?.queued;
+  const skipped = result?.skipped ?? 0;
+  if (
+    !Number.isInteger(queuedRecipients) ||
+    queuedRecipients < 0 ||
+    !Number.isInteger(skipped) ||
+    skipped < 0 ||
+    queuedRecipients + skipped > recipients.length
+  ) {
+    throw new Error("Bulk message API returned invalid recipient counts");
+  }
+
+  return {
+    queuedRecipients,
+    skipped,
+    failedRecipients: recipients.length - queuedRecipients - skipped,
+    job:
+      result.jobId || result.statusUrl
+        ? {
+            jobId: result.jobId,
+            statusUrl: result.statusUrl,
+            recipientCount: queuedRecipients,
+          }
+        : null,
+  };
 };
 
 const queueTemplatesToRegisteredUsers = async (templateIdEnv, variables) => {
@@ -297,49 +324,61 @@ const queueTemplatesToRegisteredUsers = async (templateIdEnv, variables) => {
 
   const config = getTemplateMessageConfiguration(templateIdEnv);
   let queuedRecipients = 0;
+  let failedRecipients = 0;
+  let apiSkipped = 0;
   const failures = [];
+  const jobs = [];
 
   for (
     let offset = 0;
     offset < recipients.length;
-    offset += TEMPLATE_SEND_CONCURRENCY
+    offset += BULK_RECIPIENT_LIMIT
   ) {
-    const batch = recipients.slice(offset, offset + TEMPLATE_SEND_CONCURRENCY);
-    const outcomes = await Promise.all(
-      batch.map(async (recipient) => {
-        try {
-          await sendTemplateMessage(recipient, variables, config);
-          return { success: true };
-        } catch (error) {
-          console.error("HansariaConnect message send failed:", {
-            error: error.message,
-          });
-          return { success: false, error };
-        }
-      }),
-    );
-
-    for (const outcome of outcomes) {
-      if (outcome.success) {
-        queuedRecipients += 1;
-      } else {
-        failures.push(outcome.error);
+    const batch = recipients.slice(offset, offset + BULK_RECIPIENT_LIMIT);
+    try {
+      const delivery = await queueBulkTemplateMessage(batch, variables, config);
+      queuedRecipients += delivery.queuedRecipients;
+      failedRecipients += delivery.failedRecipients;
+      apiSkipped += delivery.skipped;
+      if (delivery.job) jobs.push(delivery.job);
+      if (delivery.failedRecipients > 0) {
+        failures.push(
+          `The API did not account for ${delivery.failedRecipients} recipient(s) in its response`,
+        );
       }
+    } catch (error) {
+      failedRecipients += batch.length;
+      failures.push(error.message || String(error));
+      console.error("HansariaConnect bulk message batch failed:", {
+        requested: batch.length,
+        error: error.message,
+      });
     }
   }
 
-  const failedRecipients = failures.length;
-  const firstError = failures[0];
+  const totalSkipped = skipped + apiSkipped;
+  const partial = failedRecipients > 0 || totalSkipped > 0;
+  const errorMessage =
+    failedRecipients > 0
+      ? `HansariaConnect failed to queue messages for ${failedRecipients} recipient(s); ${queuedRecipients} were queued. First error: ${failures[0]}`
+      : totalSkipped > 0
+        ? `HansariaConnect skipped ${totalSkipped} recipient(s).`
+        : undefined;
   return {
     queued: queuedRecipients > 0,
     queuedRecipients,
     failedRecipients,
-    skipped,
-    jobs: [],
-    ...(failedRecipients > 0
+    skipped: totalSkipped,
+    jobs,
+    ...(partial
       ? {
-          status: queuedRecipients > 0 ? "partially_queued" : "failed",
-          error: `HansariaConnect failed to send ${failedRecipients} message(s); ${queuedRecipients} sent. First error: ${firstError.message}`,
+          status:
+            queuedRecipients > 0
+              ? "partially_queued"
+              : failedRecipients > 0
+                ? "failed"
+                : "skipped",
+          error: errorMessage,
         }
       : { status: queuedRecipients > 0 ? "queued" : "skipped" }),
     deliveryConfirmed: false,
@@ -353,14 +392,7 @@ const queueTemplateToRegisteredUsers = async (templateIdEnv, variables) => {
   );
   return {
     ...delivery,
-    status:
-      delivery.failedRecipients > 0
-        ? delivery.queuedRecipients > 0
-          ? "partially_queued"
-          : "failed"
-        : delivery.queued
-          ? "queued"
-          : "skipped",
+    status: delivery.status || (delivery.queued ? "queued" : "skipped"),
   };
 };
 
@@ -428,7 +460,7 @@ export const sendRateUpdateSms = async (rate) => {
   delivery.trackingSaved = await saveLatestRateNotificationJob(
     rate,
     delivery,
-    delivery.failedRecipients > 0 ? "partially_queued" : "queued",
+    delivery.status === "partially_queued" ? "partially_queued" : "queued",
   );
   return delivery;
 };
