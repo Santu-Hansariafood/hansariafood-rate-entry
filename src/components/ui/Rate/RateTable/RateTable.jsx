@@ -286,7 +286,12 @@ export default function RateTable({
   const handleEdit = (index) => setEditIndex(index);
 
   const handleSave = async (index) => {
-    const rateToSave = rates[index];
+    const rateToSave = allRates[index];
+    if (!rateToSave) {
+      toast.error("The selected rate could not be found. Refresh and try again.");
+      return;
+    }
+
     const parsedRate = parseFloat(rateToSave.newRate);
 
     if (!rateToSave.newRate || isNaN(parsedRate)) {
@@ -320,7 +325,8 @@ export default function RateTable({
   };
 
   const handleNoBuying = async (index) => {
-    const location = rates[index]?.location;
+    const rate = allRates[index];
+    const location = rate?.location;
     const normalizedLocation = normalizeLocation(location);
     if (!normalizedLocation) return;
 
@@ -343,7 +349,7 @@ export default function RateTable({
       });
       if (!isNoBuying) {
         if (editIndex === index) setEditIndex(null);
-        toast.success(`${rates[index]?.location} is open for rates again.`);
+        toast.success(`${rate.location} is open for rates again.`);
         return;
       }
 
