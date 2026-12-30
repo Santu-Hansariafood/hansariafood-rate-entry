@@ -271,6 +271,7 @@ export default function RateTable({
     try {
       const { data } = await axiosInstance.post("/rate/no-buying", {
         company: selectedCompany,
+        location: rates[index]?.location,
       });
       const delivery = data.notificationDelivery;
       if (delivery?.error) {

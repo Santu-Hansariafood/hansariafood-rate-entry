@@ -118,6 +118,7 @@ export default function NotificationList({ notifications = [] }) {
               ).toLocaleDateString("en-IN");
 
               const time = `${datePart}, ${n.updateTime || "N/A"}`;
+              const isNoBuying = n.notificationType === "no-buying";
 
               return (
                 <div
@@ -162,36 +163,44 @@ export default function NotificationList({ notifications = [] }) {
                         )
                       </div>
                       <div className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2 flex-wrap">
-                        <span className="font-medium text-blue-600 dark:text-blue-400">
-                          {toTitleCase(n.commodity || n.type || "N/A")}
-                        </span>
-                        <span className="font-semibold text-red-500 dark:text-red-400">
-                          ₹{n.newRate || n.rate}
-                        </span>
-                        {n.quantity && (
-                          <span className="text-orange-500 dark:text-orange-400 font-medium">
-                            Qty: {n.quantity} Tons
+                        {isNoBuying ? (
+                          <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                            No Buying
                           </span>
-                        )}
-                        {n.payment && (
-                          <span className="text-purple-500 dark:text-purple-400 font-medium">
-                            Payment: {toTitleCase(n.payment)}
-                          </span>
-                        )}
-                        {n.others && (
-                          <span
-                            className="text-indigo-500 dark:text-indigo-400 font-medium line-clamp-2"
-                            style={{
-                              display: "-webkit-box",
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: "vertical",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              maxWidth: "280px",
-                            }}
-                          >
-                            Notes: {toTitleCase(n.others)}
-                          </span>
+                        ) : (
+                          <>
+                            <span className="font-medium text-blue-600 dark:text-blue-400">
+                              {toTitleCase(n.commodity || n.type || "N/A")}
+                            </span>
+                            <span className="font-semibold text-red-500 dark:text-red-400">
+                              ₹{n.newRate || n.rate}
+                            </span>
+                            {n.quantity && (
+                              <span className="text-orange-500 dark:text-orange-400 font-medium">
+                                Qty: {n.quantity} Tons
+                              </span>
+                            )}
+                            {n.payment && (
+                              <span className="text-purple-500 dark:text-purple-400 font-medium">
+                                Payment: {toTitleCase(n.payment)}
+                              </span>
+                            )}
+                            {n.others && (
+                              <span
+                                className="text-indigo-500 dark:text-indigo-400 font-medium line-clamp-2"
+                                style={{
+                                  display: "-webkit-box",
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: "vertical",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  maxWidth: "280px",
+                                }}
+                              >
+                                Notes: {toTitleCase(n.others)}
+                              </span>
+                            )}
+                          </>
                         )}
                         <button
                           onClick={() => handleCopy(n)}

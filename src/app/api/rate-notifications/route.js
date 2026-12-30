@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import RateHistory from "@/models/RateHistory";
 import ManageCompany from "@/models/ManageCompany";
+import NoBuyingNotification from "@/models/NoBuyingNotification";
 import { verifyApiKey } from "@/middleware/apiKeyMiddleware/apiKeyMiddleware";
 import { rateLimitGuard } from "@/lib/apiUtils";
 import {
@@ -26,7 +27,12 @@ export async function GET(req) {
 
     const commodityType = searchParams.get("type");
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
 
     const query = {
       "history.date": today,
@@ -103,6 +109,26 @@ export async function GET(req) {
         });
       }
     });
+
+    const noBuyingNotifications = await NoBuyingNotification.find({ date: today })
+      .sort({ createdAt: -1 })
+      .lean();
+    notifications.push(
+      ...noBuyingNotifications.map((notification) => ({
+        id: notification._id.toString(),
+        notificationType: "no-buying",
+        companyName: notification.company,
+        companyType: [],
+        location: notification.location,
+        commodity: notification.commodity,
+        rate: "no buying",
+        updateTime: notification.updateTime,
+        date: notification.date,
+        timestamp: notification.createdAt
+          ? new Date(notification.createdAt).getTime()
+          : 0,
+      })),
+    );
 
     const groupNamesByCompany = await getGroupNamesByCompanyNames(
       notifications.map((notification) => notification.companyName),

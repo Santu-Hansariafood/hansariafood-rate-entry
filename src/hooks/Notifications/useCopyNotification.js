@@ -44,6 +44,26 @@ export default function useCopyNotification() {
   const REQUIRED_SET = new Set(requiredCommodities.map(normalize));
 
   const handleCopy = async (notification) => {
+    if (notification.notificationType === "no-buying") {
+      const company = notification.company || notification.companyName;
+      const groupNames = Array.isArray(notification.groupNames)
+        ? notification.groupNames
+        : [];
+      const groupLine = groupNames.length
+        ? `*Group: ${groupNames.join(", ")}*\n`
+        : "";
+      const copyText = `*No Buying*\n${groupLine}*${company}*\nLocation: ${notification.location}`;
+
+      try {
+        await navigator.clipboard.writeText(copyText);
+        toast.success("No Buying notification copied!");
+      } catch (err) {
+        console.error(err);
+        toast.error("Failed to copy notification.");
+      }
+      return;
+    }
+
     const {
       company,
       quantity,

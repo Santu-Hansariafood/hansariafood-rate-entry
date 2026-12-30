@@ -23,6 +23,8 @@ function deduplicateRateNotifications(notifications) {
       ? Number(rate).toString()
       : normalize(rate);
     const key = [
+      normalize(notification.notificationType),
+      notification.id || "",
       normalize(notification.company || notification.companyName),
       normalize(notification.location),
       normalize(notification.commodity || notification.type),
@@ -91,7 +93,10 @@ export default function Header() {
         }
 
         const title = `${companyName} (${n.location})`;
-        const body = `New rate for ${n.commodity}: ₹${n.newRate || n.rate}`;
+        const body =
+          n.notificationType === "no-buying"
+            ? "No buying announced."
+            : `New rate for ${n.commodity}: ₹${n.newRate || n.rate}`;
         const icon = "/favicon.ico";
 
         try {
