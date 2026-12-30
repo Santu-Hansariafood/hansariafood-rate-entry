@@ -206,6 +206,7 @@ const getTemplateMessageConfiguration = (templateIdEnv) => {
     process.env.HFCONNECT_API_KEY?.trim() ||
     process.env.HANSARIA_API_KEY?.trim();
   const adminId = process.env.HANSARIA_ADMIN_ID?.trim();
+  const senderUserId = process.env.HANSARIA_SENDER_USER_ID?.trim();
   const templateId = process.env[templateIdEnv]?.trim();
   const missing = [
     !apiKey && "HFCONNECT_API_KEY or HANSARIA_API_KEY",
@@ -234,6 +235,7 @@ const getTemplateMessageConfiguration = (templateIdEnv) => {
   return {
     apiKey,
     adminId,
+    senderUserId,
     templateId,
     endpoint: url.toString(),
   };
@@ -249,6 +251,7 @@ const sendTemplateMessage = async (recipient, variables, config) => {
     body: JSON.stringify({
       adminId: config.adminId,
       templateId: config.templateId,
+      ...(config.senderUserId ? { fromUserId: config.senderUserId } : {}),
       language: recipient.language || "en",
       toUserId: recipient.toUserId,
       variables,

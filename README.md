@@ -45,6 +45,7 @@ source control:
 ```env
 HFCONNECT_API_KEY=
 HANSARIA_ADMIN_ID=
+HANSARIA_SENDER_USER_ID=
 HANSARIA_TEMPLATE_ID=
 HANSARIA_SAUDA_TEMPLATE_ID=
 ```
@@ -54,6 +55,9 @@ registered user with a valid mobile number using
 `POST https://hfconnect.in/api/v1/messages`. Each request includes `adminId`,
 `templateId`, `language`, `toUserId`, and template `variables`. Ten-digit Indian
 mobile numbers are prefixed with `91`; up to 10 requests are sent concurrently.
+If the API key is not already bound to a sender, set `HANSARIA_SENDER_USER_ID`
+to the sender's chat-account ID; it is sent as `fromUserId`. A phone number in
+`HANSARIA_FROM_PHONE_NUMBER` is not a substitute for this ID.
 Rate variables are `commodity`, `company`, `location`, `rate`, `quantity`, and
 `updated`. Sauda variables are `company`, `date`, `time`, and `saudaDetails`.
 No Buying uses the Rate template and sends `no buying` values with zero rate and
