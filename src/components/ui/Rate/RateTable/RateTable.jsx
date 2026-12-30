@@ -273,6 +273,7 @@ export default function RateTable({
         company: selectedCompany,
         location: rates[index]?.location,
       });
+      window.dispatchEvent(new CustomEvent("rates-updated"));
       const delivery = data.notificationDelivery;
       if (delivery?.error) {
         toast.error(`Rate notification (no buying) failed: ${delivery.error}`);
