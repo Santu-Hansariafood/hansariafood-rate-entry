@@ -37,7 +37,10 @@ npm start
 ## HansariaConnect notifications
 
 Configure these server-side environment variables for Rate and Sauda messages.
-Keep the API key out of client-side code and source control:
+`HFCONNECT_API_KEY` is preferred; existing deployments may use
+`HANSARIA_API_KEY` as a compatibility fallback. If both are set,
+`HFCONNECT_API_KEY` takes precedence. Keep API keys out of client-side code and
+source control:
 
 ```env
 HFCONNECT_API_KEY=
@@ -66,8 +69,8 @@ Rate saves wait for each recipient request and return the
 The latest Rate notification status, timestamp, and recipient counts are saved
 on its Rate record and returned by `GET /api/rate`.
 
-Forgot-password OTP notifications still use the template-message API. They
-use the separate `HANSARIA_API_KEY` and
+Forgot-password OTP notifications still use the legacy template-message API
+with `HANSARIA_API_KEY` and
 `HANSARIA_API_BASE_URL=https://hfconnect.in`,
 `HANSARIA_ADMIN_ID`, and `HANSARIA_OTP_TEMPLATE_ID`.
 

@@ -202,11 +202,13 @@ const TEMPLATE_MESSAGE_ENDPOINT = "https://hfconnect.in/api/v1/messages";
 const TEMPLATE_SEND_CONCURRENCY = 10;
 
 const getTemplateMessageConfiguration = (templateIdEnv) => {
-  const apiKey = process.env.HFCONNECT_API_KEY?.trim();
+  const apiKey =
+    process.env.HFCONNECT_API_KEY?.trim() ||
+    process.env.HANSARIA_API_KEY?.trim();
   const adminId = process.env.HANSARIA_ADMIN_ID?.trim();
   const templateId = process.env[templateIdEnv]?.trim();
   const missing = [
-    !apiKey && "HFCONNECT_API_KEY",
+    !apiKey && "HFCONNECT_API_KEY or HANSARIA_API_KEY",
     !adminId && "HANSARIA_ADMIN_ID",
     !templateId && templateIdEnv,
   ].filter(Boolean);
