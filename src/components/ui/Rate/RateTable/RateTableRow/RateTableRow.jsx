@@ -162,17 +162,21 @@ export default function RateTableRow({
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => handleSave(index)}
-              className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 flex items-center gap-2"
+              aria-label="Save rate"
+              title="Save"
+              className="rounded-lg bg-green-500 p-2 text-white hover:bg-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 focus-visible:ring-offset-2"
             >
-              <Save className="w-4 h-4" /> Save
+              <Save className="h-5 w-5" />
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => handleEdit(null)}
-              className="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 flex items-center gap-2"
+              aria-label="Cancel editing rate"
+              title="Cancel"
+              className="rounded-lg bg-gray-200 p-2 text-gray-700 hover:bg-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
             >
-              <X className="w-4 h-4" /> Cancel
+              <X className="h-5 w-5" />
             </motion.button>
           </div>
         ) : (
@@ -181,9 +185,11 @@ export default function RateTableRow({
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => handleEdit(index)}
-              className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 flex items-center gap-2"
+              aria-label={`Edit rate for ${rate.location}`}
+              title="Edit"
+              className="rounded-lg bg-green-500 p-2 text-white hover:bg-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 focus-visible:ring-offset-2"
             >
-              <Edit2 className="w-4 h-4" /> Edit
+              <Edit2 className="h-5 w-5" />
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.05 }}
