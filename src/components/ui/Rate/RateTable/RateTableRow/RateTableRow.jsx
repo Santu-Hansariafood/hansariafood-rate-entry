@@ -1,5 +1,13 @@
 import { motion } from "framer-motion";
-import { Ban, Edit2, Save, X, UserCircle, PhoneCall } from "lucide-react";
+import {
+  Ban,
+  Edit2,
+  Save,
+  Unlock,
+  X,
+  UserCircle,
+  PhoneCall,
+} from "lucide-react";
 import { toTitleCase } from "@/utils/formatName/formatName";
 
 export default function RateTableRow({
@@ -10,6 +18,7 @@ export default function RateTableRow({
   handleSave,
   handleNoBuying,
   noBuyingSending,
+  isNoBuying,
   setRates,
   commodity,
   quantity,
@@ -20,13 +29,20 @@ export default function RateTableRow({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
       className={`transition-colors duration-300 ${
-        rate.newRate && rate.newRate.toString().trim()
+        isNoBuying
+          ? "bg-amber-50 dark:bg-amber-950/30"
+          : rate.newRate && rate.newRate.toString().trim()
           ? "bg-green-50 dark:bg-green-950/40"
           : "bg-red-50 dark:bg-red-950/40"
       }`}
     >
       <td className="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-100 whitespace-nowrap align-top">
         <div className="font-semibold">{toTitleCase(rate.location)}</div>
+        {isNoBuying && (
+          <div className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+            No Buying today
+          </div>
+        )}
         <div className="text-sm text-gray-600 dark:text-gray-400 mt-1 space-y-1">
           {rate.primaryMobile && (
             <div className="flex items-center gap-2 flex-wrap">
@@ -186,8 +202,9 @@ export default function RateTableRow({
               whileTap={{ scale: 0.95 }}
               onClick={() => handleEdit(index)}
               aria-label={`Edit rate for ${rate.location}`}
-              title="Edit"
-              className="rounded-lg bg-green-500 p-2 text-white hover:bg-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 focus-visible:ring-offset-2"
+              title={isNoBuying ? "Open this location before editing" : "Edit"}
+              disabled={isNoBuying}
+              className="rounded-lg bg-green-500 p-2 text-white hover:bg-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Edit2 className="h-5 w-5" />
             </motion.button>
@@ -196,11 +213,23 @@ export default function RateTableRow({
               whileTap={{ scale: 0.95 }}
               onClick={() => handleNoBuying(index)}
               disabled={noBuyingSending}
-              aria-label={`Send No Buying notification for ${rate.location}`}
-              title="No Buying"
-              className="rounded-lg bg-amber-500 p-2 text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label={
+                isNoBuying
+                  ? `Open ${rate.location} for rates`
+                  : `Mark ${rate.location} as No Buying`
+              }
+              title={isNoBuying ? "Open location" : "No Buying"}
+              className={`rounded-lg p-2 text-white disabled:cursor-not-allowed disabled:opacity-50 ${
+                isNoBuying
+                  ? "bg-blue-500 hover:bg-blue-600"
+                  : "bg-amber-500 hover:bg-amber-600"
+              }`}
             >
-              <Ban className="h-5 w-5" />
+              {isNoBuying ? (
+                <Unlock className="h-5 w-5" />
+              ) : (
+                <Ban className="h-5 w-5" />
+              )}
             </motion.button>
           </div>
         )}

@@ -7,6 +7,7 @@ const NoBuyingNotificationSchema = new mongoose.Schema(
     commodity: { type: String, default: "no buying" },
     date: { type: String, required: true },
     updateTime: { type: String, required: true },
+    active: { type: Boolean, default: true },
   },
   { timestamps: true },
 );

@@ -110,9 +110,20 @@ export async function GET(req) {
       }
     });
 
-    const noBuyingNotifications = await NoBuyingNotification.find({ date: today })
+    const noBuyingRecords = await NoBuyingNotification.find({
+      date: today,
+      active: { $ne: false },
+    })
       .sort({ createdAt: -1 })
       .lean();
+    const noBuyingByCompanyLocation = new Map();
+    noBuyingRecords.forEach((notification) => {
+      const key = `${notification.company.trim().toLowerCase()}|||${notification.location.trim().toLowerCase()}`;
+      if (!noBuyingByCompanyLocation.has(key)) {
+        noBuyingByCompanyLocation.set(key, notification);
+      }
+    });
+    const noBuyingNotifications = [...noBuyingByCompanyLocation.values()];
     notifications.push(
       ...noBuyingNotifications.map((notification) => ({
         id: notification._id.toString(),

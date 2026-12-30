@@ -5,6 +5,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { toTitleCase } from "@/utils/formatName/formatName";
 
+const normalizeLocation = (location) =>
+  String(location || "")
+    .trim()
+    .toLowerCase();
+
 const RateTableRow = dynamic(() =>
   import("@/components/ui/Rate/RateTable/RateTableRow/RateTableRow")
 );
@@ -16,7 +21,8 @@ export default function RateTableBody({
   handleEdit,
   handleSave,
   handleNoBuying,
-  noBuyingSendingIndex,
+  noBuyingSendingLocation,
+  noBuyingLocations,
   setRates,
   actualStartIndex,
   commodity,
@@ -26,7 +32,7 @@ export default function RateTableBody({
   const groupedRates = useMemo(() => {
     const indexedRates = rates.map((rate, i) => ({
       ...rate,
-      actualIndex: actualStartIndex + i,
+      actualIndex: rate.sourceIndex ?? actualStartIndex + i,
     }));
 
     return indexedRates.reduce((acc, rate) => {
@@ -117,7 +123,13 @@ export default function RateTableBody({
                               handleEdit={handleEdit}
                               handleSave={handleSave}
                               handleNoBuying={handleNoBuying}
-                              noBuyingSending={noBuyingSendingIndex === rate.actualIndex}
+                              noBuyingSending={
+                                noBuyingSendingLocation ===
+                                normalizeLocation(rate.location)
+                              }
+                              isNoBuying={noBuyingLocations?.has(
+                                normalizeLocation(rate.location),
+                              )}
                               setRates={setRates}
                               commodity={rate.commodity}
                             />

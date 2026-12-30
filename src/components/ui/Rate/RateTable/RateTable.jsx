@@ -4,6 +4,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useMemo,
   Suspense,
   useTransition,
 } from "react";
@@ -12,11 +13,17 @@ import { toast } from "@/utils/toast/toast";
 import Loading from "@/components/common/Loading/Loading";
 import dynamic from "next/dynamic";
 import { useUser } from "@/context/UserContext";
+import { useSocket } from "@/context/SocketContext";
 import { toTitleCase } from "@/utils/formatName/formatName";
 import { notifyRateUpdateDelivery } from "@/utils/notifyRateUpdateDelivery";
 
 let locationStateMapCache = null;
 let locationStateMapPromise = null;
+
+const normalizeLocation = (location) =>
+  String(location || "")
+    .trim()
+    .toLowerCase();
 
 const RateTableModal = dynamic(
   () => import("./RateTableModal/RateTableModal"),
@@ -58,13 +65,26 @@ export default function RateTable({
   commodity,
 }) {
   const { mobile } = useUser();
-  const [rates, setRates] = useState([]);
+  const socket = useSocket();
   const [allRates, setAllRates] = useState([]);
   const [editIndex, setEditIndex] = useState(null);
-  const [noBuyingSendingIndex, setNoBuyingSendingIndex] = useState(null);
+  const [noBuyingSendingLocation, setNoBuyingSendingLocation] = useState(null);
+  const [noBuyingLocations, setNoBuyingLocations] = useState(new Set());
   const [availableCommodities, setAvailableCommodities] = useState([]);
   const [selectedCommodities, setSelectedCommodities] = useState([]);
   const [isPending, startTransition] = useTransition();
+
+  const rates = useMemo(
+    () =>
+      allRates
+        .map((rate, sourceIndex) => ({ ...rate, sourceIndex }))
+        .filter(
+          (rate) =>
+            selectedCommodities.length === 0 ||
+            selectedCommodities.includes(rate.commodity),
+        ),
+    [allRates, selectedCommodities],
+  );
 
   const allRatesFilled = rates.every(
     (rate) => rate.newRate && rate.newRate.toString().trim()
@@ -82,6 +102,9 @@ export default function RateTable({
       const promises = [
         getLocationStateMap(),
         axiosInstance.get(rateUrl),
+        axiosInstance.get("/rate/no-buying", {
+          params: { company: companyName },
+        }),
       ];
 
       // Only fetch managecompany if selectedCompanyObj is missing
@@ -99,7 +122,13 @@ export default function RateTable({
       const results = await Promise.all(promises);
       const locationStateMap = results[0];
       const rateRes = results[1];
-      const companyRes = !selectedCompanyObj ? results[2] : null;
+      const noBuyingRes = results[2];
+      const companyRes = !selectedCompanyObj ? results[3] : null;
+      setNoBuyingLocations(
+        new Set(
+          (noBuyingRes.data?.locations || []).map(normalizeLocation),
+        ),
+      );
 
       let companies = [];
       if (selectedCompanyObj) {
@@ -206,7 +235,6 @@ export default function RateTable({
 
       startTransition(() => {
         setAllRates(sortedRates);
-        setRates(sortedRates);
         setAvailableCommodities([...commoditySet]);
       });
     } catch (err) {
@@ -216,19 +244,44 @@ export default function RateTable({
   }, [selectedCompany, selectedCompanyObj]);
 
   useEffect(() => {
-    fetchRates();
+    let active = true;
+    const load = async () => {
+      if (active) await fetchRates();
+    };
+    void load();
+    return () => {
+      active = false;
+    };
   }, [fetchRates]);
 
   useEffect(() => {
-    if (selectedCommodities.length === 0) {
-      setRates(allRates);
-    } else {
-      const filtered = allRates.filter((rate) =>
-        selectedCommodities.includes(rate.commodity)
-      );
-      setRates(filtered);
-    }
-  }, [selectedCommodities, allRates]);
+    if (!socket) return;
+
+    const handleNotification = (payload) => {
+      const data = payload?.data;
+      if (
+        payload?.type !== "rate" ||
+        data?.notificationType !== "no-buying" ||
+        normalizeLocation(data.company) !== normalizeLocation(selectedCompany)
+      ) {
+        return;
+      }
+
+      setNoBuyingLocations((prev) => {
+        const next = new Set(prev);
+        const location = normalizeLocation(data.location);
+        if (data.active) {
+          next.add(location);
+        } else {
+          next.delete(location);
+        }
+        return next;
+      });
+    };
+
+    socket.on("notification", handleNotification);
+    return () => socket.off("notification", handleNotification);
+  }, [socket, selectedCompany]);
 
   const handleEdit = (index) => setEditIndex(index);
 
@@ -267,13 +320,33 @@ export default function RateTable({
   };
 
   const handleNoBuying = async (index) => {
-    setNoBuyingSendingIndex(index);
+    const location = rates[index]?.location;
+    const normalizedLocation = normalizeLocation(location);
+    if (!normalizedLocation) return;
+
+    setNoBuyingSendingLocation(normalizedLocation);
     try {
       const { data } = await axiosInstance.post("/rate/no-buying", {
         company: selectedCompany,
-        location: rates[index]?.location,
+        location,
       });
       window.dispatchEvent(new CustomEvent("rates-updated"));
+      const isNoBuying = data.notification?.active === true;
+      setNoBuyingLocations((prev) => {
+        const next = new Set(prev);
+        if (isNoBuying) {
+          next.add(normalizedLocation);
+        } else {
+          next.delete(normalizedLocation);
+        }
+        return next;
+      });
+      if (!isNoBuying) {
+        if (editIndex === index) setEditIndex(null);
+        toast.success(`${rates[index]?.location} is open for rates again.`);
+        return;
+      }
+
       const delivery = data.notificationDelivery;
       if (delivery?.error) {
         toast.error(`Rate notification (no buying) failed: ${delivery.error}`);
@@ -293,7 +366,7 @@ export default function RateTable({
       );
       console.error("Failed to queue rate notification (no buying):", error);
     } finally {
-      setNoBuyingSendingIndex(null);
+      setNoBuyingSendingLocation(null);
     }
   };
 
@@ -336,8 +409,9 @@ export default function RateTable({
         handleEdit={handleEdit}
         handleSave={handleSave}
         handleNoBuying={handleNoBuying}
-        noBuyingSendingIndex={noBuyingSendingIndex}
-        setRates={setRates}
+        noBuyingSendingLocation={noBuyingSendingLocation}
+        noBuyingLocations={noBuyingLocations}
+        setRates={setAllRates}
         actualStartIndex={0}
         commodity={commodity}
         selectedCommodities={selectedCommodities}
