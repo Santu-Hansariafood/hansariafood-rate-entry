@@ -108,8 +108,6 @@ NEXT_PUBLIC_ADMIN_MOBILES=98XXXXXXXX,99XXXXXXXX   # comma-separated admin mobile
 
 # Rate/Sauda/No Buying messaging (HansariaConnect)
 HFCONNECT_API_KEY=
-HANSARIA_ADMIN_ID=
-HANSARIA_FROM_PHONE_NUMBER=
 HANSARIA_BULK_ENDPOINT=https://hfconnect.in/api/v1/messages/bulk
 HANSARIA_TEMPLATE_ID=
 HANSARIA_SAUDA_TEMPLATE_ID=

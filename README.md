@@ -44,20 +44,17 @@ source control:
 
 ```env
 HFCONNECT_API_KEY=
-HANSARIA_ADMIN_ID=
-HANSARIA_FROM_PHONE_NUMBER=
 HANSARIA_BULK_ENDPOINT=https://hfconnect.in/api/v1/messages/bulk
 HANSARIA_TEMPLATE_ID=
 HANSARIA_SAUDA_TEMPLATE_ID=
 ```
 
-Rate, Sauda, and No Buying notifications send template messages to registered
-users with valid mobile numbers using
-`POST https://hfconnect.in/api/v1/messages/bulk`. Each request includes
-`adminId`, `templateId`, `recipients`, and, when configured,
-`fromPhoneNumber`. Ten-digit Indian mobile numbers are prefixed with `91`;
-requests contain up to 1,000 recipients. The API response's `queued` count,
-`skipped` count, and job information are returned to the app.
+Rate, Sauda, and No Buying notifications use
+`POST https://hfconnect.in/api/v1/messages/bulk` with a workspace audience
+(`recipientScope: "workspace"`), the configured template ID, and template
+variables. The HF Connect API key determines the workspace audience; verify the
+key is associated with the intended workspace. The API response's `queued`
+count and job information are returned to the app.
 Rate variables are `commodity`, `company`, `location`, `rate`, `quantity`, and
 `updated`. Sauda variables are `company`, `date`, `time`, and `saudaDetails`.
 No Buying uses the Rate template and sends `no buying` values with zero rate and

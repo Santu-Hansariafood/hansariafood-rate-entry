@@ -169,48 +169,15 @@ export const sendTemplateToRegisteredUsers = async (
   return { ...result, skipped: users.length - recipients.length };
 };
 
-const normalizeRecipientMobile = (value) => {
-  const mobile = String(value ?? "").replace(/\D/g, "");
-  if (/^91[6-9]\d{9}$/.test(mobile)) return mobile;
-  if (/^[6-9]\d{9}$/.test(mobile)) return `91${mobile}`;
-  return "";
-};
-
-const getRegisteredMobileRecipients = async () => {
-  const users = await User.find({
-    mobile: { $exists: true, $ne: null },
-  })
-    .select("mobile language -_id")
-    .lean();
-
-  const recipientByMobile = new Map();
-  for (const user of users) {
-    const toUserId = normalizeRecipientMobile(user.mobile);
-    if (toUserId && !recipientByMobile.has(toUserId)) {
-      recipientByMobile.set(toUserId, {
-        toUserId,
-        language: user.language || "en",
-      });
-    }
-  }
-  const recipients = [...recipientByMobile.values()];
-
-  return { recipients, skipped: users.length - recipients.length };
-};
-
 const BULK_TEMPLATE_ENDPOINT = "https://hfconnect.in/api/v1/messages/bulk";
-const BULK_RECIPIENT_LIMIT = 1000;
 
 const getTemplateMessageConfiguration = (templateIdEnv) => {
   const apiKey =
     process.env.HFCONNECT_API_KEY?.trim() ||
     process.env.HANSARIA_API_KEY?.trim();
-  const adminId = process.env.HANSARIA_ADMIN_ID?.trim();
-  const senderPhoneNumber = process.env.HANSARIA_FROM_PHONE_NUMBER?.trim();
   const templateId = process.env[templateIdEnv]?.trim();
   const missing = [
     !apiKey && "HFCONNECT_API_KEY or HANSARIA_API_KEY",
-    !adminId && "HANSARIA_ADMIN_ID",
     !templateId && templateIdEnv,
   ].filter(Boolean);
   if (missing.length > 0) {
@@ -233,14 +200,12 @@ const getTemplateMessageConfiguration = (templateIdEnv) => {
 
   return {
     apiKey,
-    adminId,
-    senderPhoneNumber,
     templateId,
     endpoint: url.toString(),
   };
 };
 
-const queueBulkTemplateMessage = async (recipients, variables, config) => {
+const queueWorkspaceTemplateMessage = async (variables, config) => {
   const response = await fetch(config.endpoint, {
     method: "POST",
     headers: {
@@ -248,16 +213,9 @@ const queueBulkTemplateMessage = async (recipients, variables, config) => {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      adminId: config.adminId,
       templateId: config.templateId,
-      ...(config.senderPhoneNumber
-        ? { fromPhoneNumber: config.senderPhoneNumber }
-        : {}),
-      recipients: recipients.map((recipient) => ({
-        toUserId: recipient.toUserId,
-        language: recipient.language || "en",
-        variables,
-      })),
+      recipientScope: "workspace",
+      variables,
     }),
     signal: AbortSignal.timeout(15000),
   });
@@ -275,7 +233,7 @@ const queueBulkTemplateMessage = async (recipients, variables, config) => {
 
   if (!response.ok || result?.success === false) {
     const message =
-      result?.error || `Bulk message request failed with HTTP ${response.status}`;
+      result?.error || `Workspace message request failed with HTTP ${response.status}`;
     if (response.status === 429) {
       const retryAfter = response.headers.get("Retry-After") || "1";
       throw new Error(`${message}; retry after ${retryAfter} seconds`);
@@ -289,110 +247,27 @@ const queueBulkTemplateMessage = async (recipients, variables, config) => {
     !Number.isInteger(queuedRecipients) ||
     queuedRecipients < 0 ||
     !Number.isInteger(skipped) ||
-    skipped < 0 ||
-    queuedRecipients + skipped > recipients.length
+    skipped < 0
   ) {
-    throw new Error("Bulk message API returned invalid recipient counts");
+    throw new Error("Workspace message API returned invalid recipient counts");
   }
 
   return {
     queuedRecipients,
     skipped,
-    failedRecipients: recipients.length - queuedRecipients - skipped,
-    job:
-      result.jobId || result.statusUrl
-        ? {
-            jobId: result.jobId,
-            statusUrl: result.statusUrl,
-            recipientCount: queuedRecipients,
-          }
-        : null,
+    failedRecipients: 0,
+    jobs: Array.isArray(result.jobs) ? result.jobs : [],
   };
 };
 
-const queueTemplatesToRegisteredUsers = async (templateIdEnv, variables) => {
-  const { recipients, skipped } = await getRegisteredMobileRecipients();
-  if (recipients.length === 0) {
-    return {
-      queued: false,
-      queuedRecipients: 0,
-      failedRecipients: 0,
-      skipped,
-      jobs: [],
-    };
-  }
-
+const queueTemplateToWorkspace = async (templateIdEnv, variables) => {
   const config = getTemplateMessageConfiguration(templateIdEnv);
-  let queuedRecipients = 0;
-  let failedRecipients = 0;
-  let apiSkipped = 0;
-  const failures = [];
-  const jobs = [];
-
-  for (
-    let offset = 0;
-    offset < recipients.length;
-    offset += BULK_RECIPIENT_LIMIT
-  ) {
-    const batch = recipients.slice(offset, offset + BULK_RECIPIENT_LIMIT);
-    try {
-      const delivery = await queueBulkTemplateMessage(batch, variables, config);
-      queuedRecipients += delivery.queuedRecipients;
-      failedRecipients += delivery.failedRecipients;
-      apiSkipped += delivery.skipped;
-      if (delivery.job) jobs.push(delivery.job);
-      if (delivery.failedRecipients > 0) {
-        failures.push(
-          `The API did not account for ${delivery.failedRecipients} recipient(s) in its response`,
-        );
-      }
-    } catch (error) {
-      failedRecipients += batch.length;
-      failures.push(error.message || String(error));
-      console.error("HansariaConnect bulk message batch failed:", {
-        requested: batch.length,
-        error: error.message,
-      });
-    }
-  }
-
-  const totalSkipped = skipped + apiSkipped;
-  const partial = failedRecipients > 0 || totalSkipped > 0;
-  const errorMessage =
-    failedRecipients > 0
-      ? `HansariaConnect failed to queue messages for ${failedRecipients} recipient(s); ${queuedRecipients} were queued. First error: ${failures[0]}`
-      : totalSkipped > 0
-        ? `HansariaConnect skipped ${totalSkipped} recipient(s).`
-        : undefined;
-  return {
-    queued: queuedRecipients > 0,
-    queuedRecipients,
-    failedRecipients,
-    skipped: totalSkipped,
-    jobs,
-    ...(partial
-      ? {
-          status:
-            queuedRecipients > 0
-              ? "partially_queued"
-              : failedRecipients > 0
-                ? "failed"
-                : "skipped",
-          error: errorMessage,
-        }
-      : { status: queuedRecipients > 0 ? "queued" : "skipped" }),
-    deliveryConfirmed: false,
-  };
-};
-
-const queueTemplateToRegisteredUsers = async (templateIdEnv, variables) => {
-  const delivery = await queueTemplatesToRegisteredUsers(
-    templateIdEnv,
-    variables,
-  );
+  const delivery = await queueWorkspaceTemplateMessage(variables, config);
   return {
     ...delivery,
-    status: delivery.status || (delivery.queued ? "queued" : "skipped"),
+    queued: delivery.queuedRecipients > 0,
+    status: delivery.queuedRecipients > 0 ? "queued" : "skipped",
+    deliveryConfirmed: false,
   };
 };
 
@@ -453,7 +328,7 @@ export const sendRateUpdateSms = async (rate) => {
     updated: formatSmsValue(rate.endTime),
   };
 
-  const delivery = await queueTemplateToRegisteredUsers(
+  const delivery = await queueTemplateToWorkspace(
     "HANSARIA_TEMPLATE_ID",
     variables,
   );
@@ -506,7 +381,7 @@ export const queueNoBuyingNotification = async (company) => {
     updated,
   };
 
-  const delivery = await queueTemplateToRegisteredUsers(
+  const delivery = await queueTemplateToWorkspace(
     "HANSARIA_TEMPLATE_ID",
     variables,
   );
@@ -530,7 +405,7 @@ export const sendSaudaUpdateSms = ({
     saudaDetails: formatSmsValue(saudaDetails),
   };
 
-  return queueTemplateToRegisteredUsers(
+  return queueTemplateToWorkspace(
     "HANSARIA_SAUDA_TEMPLATE_ID",
     variables,
   );
