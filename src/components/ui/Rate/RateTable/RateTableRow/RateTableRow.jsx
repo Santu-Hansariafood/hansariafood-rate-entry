@@ -45,11 +45,11 @@ export default function RateTableRow({
         )}
         <div className="text-sm text-gray-600 dark:text-gray-400 mt-1 space-y-1">
           {rate.primaryMobile && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <PhoneCall className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <div className="flex flex-nowrap items-center gap-2">
+              <PhoneCall className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" />
               <a
                 href={`tel:${rate.primaryMobile}`}
-                className="text-blue-600 dark:text-blue-400 hover:underline"
+                className="whitespace-nowrap text-blue-600 dark:text-blue-400 hover:underline"
               >
                 {rate.primaryMobile}
               </a>
