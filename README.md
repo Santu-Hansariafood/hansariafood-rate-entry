@@ -45,16 +45,22 @@ source control:
 ```env
 HFCONNECT_API_KEY=
 HANSARIA_BULK_ENDPOINT=https://hfconnect.in/api/v1/messages/bulk
+HANSARIA_ADMIN_ID=
+HANSARIA_FROM_PHONE_NUMBER=
 HANSARIA_TEMPLATE_ID=
 HANSARIA_SAUDA_TEMPLATE_ID=
+HANSARIA_OTP_TEMPLATE_ID=
 ```
 
 Rate, Sauda, and No Buying notifications use
-`POST https://hfconnect.in/api/v1/messages/bulk` with a workspace audience
-(`recipientScope: "workspace"`), the configured template ID, and template
-variables. The HF Connect API key determines the workspace audience; verify the
-key is associated with the intended workspace. The API response's `queued`
-count and job information are returned to the app.
+`POST https://hfconnect.in/api/v1/messages/bulk` with an explicit recipient
+list built from the app's registered users (each recipient is identified by its
+`mobile` number) and the configured template ID. Each recipient entry carries
+`toUserId` (the mobile number), `language`, and the template variables, and the
+request also sends `adminId` (from `HANSARIA_ADMIN_ID`) and `fromPhoneNumber`
+(from `HANSARIA_FROM_PHONE_NUMBER`) to select the sender account. Bulk sends
+allow up to 1,000 recipients. The API response's `jobId`, `statusUrl`, and
+`queued` count are returned to the app.
 Rate variables are `commodity`, `company`, `location`, `rate`, `quantity`, and
 `updated`. Sauda variables are `company`, `date`, `time`, and `saudaDetails`.
 No Buying uses the Rate template and sends `no buying` values with zero rate and
@@ -69,10 +75,11 @@ Rate saves wait for the bulk submission response and return the
 The latest Rate notification status, timestamp, and recipient counts are saved
 on its Rate record and returned by `GET /api/rate`.
 
-Forgot-password OTP notifications still use the legacy template-message API
-with `HANSARIA_API_KEY` and
-`HANSARIA_API_BASE_URL=https://hfconnect.in`,
-`HANSARIA_ADMIN_ID`, and `HANSARIA_OTP_TEMPLATE_ID`.
+Forgot-password OTP notifications use the same
+`POST https://hfconnect.in/api/v1/messages/bulk` endpoint with
+`HANSARIA_OTP_TEMPLATE_ID`, sent to the requesting user's own `mobile` number as
+a single recipient. The OTP is still delivered by email over SMTP at the same
+time.
 
 The admin dashboard's Rate Taken tracker uses `GET /api/rate-taken?date=YYYY-MM-DD`
 to load marked buyer companies and `POST /api/rate-taken` with `{ date,

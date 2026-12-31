@@ -2,188 +2,30 @@ import User from "@/models/User";
 import Rate from "@/models/Rate";
 import mongoose from "mongoose";
 
-const MESSAGE_ENDPOINT = "/api/v1/messages/send";
-
-const getConfiguration = (templateIdEnv) => {
-  const names = [
-    "HANSARIA_API_BASE_URL",
-    "HANSARIA_API_KEY",
-    "HANSARIA_ADMIN_ID",
-    templateIdEnv,
-  ];
-  const config = Object.fromEntries(
-    names.map((name) => [name, process.env[name]?.trim()])
-  );
-  const missing = names.filter((name) => !config[name]);
-
-  if (missing.length > 0) {
-    throw new Error(`Missing message API configuration: ${missing.join(", ")}`);
-  }
-
-  let baseUrl;
-  try {
-    baseUrl = new URL(config.HANSARIA_API_BASE_URL);
-  } catch {
-    throw new Error("HANSARIA_API_BASE_URL must be a valid HTTPS URL");
-  }
-
-  if (baseUrl.protocol !== "https:") {
-    throw new Error("HANSARIA_API_BASE_URL must use HTTPS");
-  }
-
-  if (!mongoose.isValidObjectId(config.HANSARIA_ADMIN_ID)) {
-    throw new Error("HANSARIA_ADMIN_ID must be a valid sender user ID");
-  }
-
-  return {
-    baseUrl: baseUrl.toString().replace(/\/$/, ""),
-    apiKey: config.HANSARIA_API_KEY,
-    senderUserId: config.HANSARIA_ADMIN_ID,
-    templateId: config[templateIdEnv],
-  };
-};
-
-const sendTemplateMessages = async (
-  recipients,
-  templateIdEnv,
-  variables,
-  includeName = true
-) => {
-  if (recipients.length === 0) return { sent: 0 };
-
-  const config = getConfiguration(templateIdEnv);
-  let sent = 0;
-
-  for (const recipient of recipients) {
-    const response = await fetch(`${config.baseUrl}${MESSAGE_ENDPOINT}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        adminId: config.senderUserId,
-        templateId: config.templateId,
-        language: recipient.language || "en",
-        toUserId: recipient.toUserId,
-        variables: includeName
-          ? { ...variables, name: recipient.name }
-          : variables,
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
-
-    let result;
-    try {
-      result = await response.json();
-    } catch (error) {
-      if (response.ok) {
-        throw new Error("Message API returned an invalid JSON response", {
-          cause: error,
-        });
-      }
-    }
-
-    if (!response.ok) {
-      if (response.status === 429) {
-        const retryAfter = response.headers.get("Retry-After") || "1";
-        throw new Error(
-          result?.error ||
-            `Message API rate limit reached; retry after ${retryAfter} seconds`
-        );
-      }
-      throw new Error(
-        result?.error || `Message API request failed with HTTP ${response.status}`
-      );
-    }
-
-    sent += 1;
-  }
-
-  return { sent };
-};
-
-export const sendTemplateToUser = async (user, templateIdEnv, variables) => {
-  if (!user?.toUserId?.trim()) {
-    return { sent: 0, skipped: 1 };
-  }
-
-  const result = await sendTemplateMessages(
-    [
-      {
-        toUserId: user.toUserId.trim(),
-        name: user.name || "",
-        language: user.language || undefined,
-      },
-    ],
-    templateIdEnv,
-    variables
-  );
-
-  return { ...result, skipped: 0 };
-};
-
-export const sendTemplateToConfiguredUser = async (
-  templateIdEnv,
-  recipientIdEnv,
-  variables
-) => {
-  const toUserId = process.env[recipientIdEnv]?.trim();
-  if (!toUserId) {
-    throw new Error(`Missing message API configuration: ${recipientIdEnv}`);
-  }
-
-  return sendTemplateMessages(
-    [{ toUserId, name: "", language: "en" }],
-    templateIdEnv,
-    variables
-  );
-};
-
-export const sendTemplateToRegisteredUsers = async (
-  templateIdEnv,
-  variables,
-  { includeName = true } = {}
-) => {
-  const users = await User.find({})
-    .select("name toUserId language -_id")
-    .lean();
-  const recipients = users
-    .filter((user) => typeof user.toUserId === "string" && user.toUserId.trim())
-    .map((user) => ({
-      toUserId: user.toUserId.trim(),
-      name: user.name || "",
-      language: user.language || undefined,
-    }));
-
-  if (recipients.length === 0) {
-    return { sent: 0, skipped: users.length };
-  }
-
-  const result = await sendTemplateMessages(
-    recipients,
-    templateIdEnv,
-    variables,
-    includeName
-  );
-  return { ...result, skipped: users.length - recipients.length };
-};
-
 const BULK_TEMPLATE_ENDPOINT = "https://hfconnect.in/api/v1/messages/bulk";
+const MAX_BULK_RECIPIENTS = 1000;
 
 const getTemplateMessageConfiguration = (templateIdEnv) => {
   const apiKey =
     process.env.HFCONNECT_API_KEY?.trim() ||
     process.env.HANSARIA_API_KEY?.trim();
   const templateId = process.env[templateIdEnv]?.trim();
+  const adminId = process.env.HANSARIA_ADMIN_ID?.trim();
+  const fromPhoneNumber = process.env.HANSARIA_FROM_PHONE_NUMBER?.trim();
   const missing = [
     !apiKey && "HFCONNECT_API_KEY or HANSARIA_API_KEY",
     !templateId && templateIdEnv,
+    !adminId && "HANSARIA_ADMIN_ID",
+    !fromPhoneNumber && "HANSARIA_FROM_PHONE_NUMBER",
   ].filter(Boolean);
   if (missing.length > 0) {
     throw new Error(
       `Missing message API configuration: ${missing.join(", ")}`,
     );
+  }
+
+  if (!mongoose.isValidObjectId(adminId)) {
+    throw new Error("HANSARIA_ADMIN_ID must be a valid sender user ID");
   }
 
   const endpoint =
@@ -201,11 +43,28 @@ const getTemplateMessageConfiguration = (templateIdEnv) => {
   return {
     apiKey,
     templateId,
+    adminId,
+    fromPhoneNumber,
     endpoint: url.toString(),
   };
 };
 
-const queueWorkspaceTemplateMessage = async (variables, config) => {
+const loadNotificationRecipients = async () => {
+  const users = await User.find({})
+    .select("mobile language -_id")
+    .lean();
+
+  return users
+    .map((user) => {
+      const mobile = user.mobile != null ? String(user.mobile).trim() : "";
+      return mobile
+        ? { toUserId: mobile, language: user.language || "en" }
+        : null;
+    })
+    .filter(Boolean);
+};
+
+const queueTemplateMessageBatch = async (config, recipients) => {
   const response = await fetch(config.endpoint, {
     method: "POST",
     headers: {
@@ -213,9 +72,10 @@ const queueWorkspaceTemplateMessage = async (variables, config) => {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
+      adminId: config.adminId,
+      fromPhoneNumber: config.fromPhoneNumber,
       templateId: config.templateId,
-      recipientScope: "workspace",
-      variables,
+      recipients,
     }),
     signal: AbortSignal.timeout(15000),
   });
@@ -233,7 +93,8 @@ const queueWorkspaceTemplateMessage = async (variables, config) => {
 
   if (!response.ok || result?.success === false) {
     const message =
-      result?.error || `Workspace message request failed with HTTP ${response.status}`;
+      result?.error ||
+      `Bulk message request failed with HTTP ${response.status}`;
     if (response.status === 429) {
       const retryAfter = response.headers.get("Retry-After") || "1";
       throw new Error(`${message}; retry after ${retryAfter} seconds`);
@@ -241,33 +102,99 @@ const queueWorkspaceTemplateMessage = async (variables, config) => {
     throw new Error(message);
   }
 
-  const queuedRecipients = result?.queued;
-  const skipped = result?.skipped ?? 0;
-  if (
-    !Number.isInteger(queuedRecipients) ||
-    queuedRecipients < 0 ||
-    !Number.isInteger(skipped) ||
-    skipped < 0
-  ) {
-    throw new Error("Workspace message API returned invalid recipient counts");
+  const jobs = [];
+  if (Array.isArray(result?.jobs)) {
+    for (const job of result.jobs) {
+      if (job?.jobId) {
+        jobs.push({ jobId: job.jobId, statusUrl: job.statusUrl });
+      }
+    }
   }
+  if (jobs.length === 0 && result?.jobId) {
+    jobs.push({ jobId: result.jobId, statusUrl: result.statusUrl });
+  }
+
+  const queuedRecipients = Number.isInteger(result?.queued)
+    ? result.queued
+    : jobs.length > 0
+      ? recipients.length
+      : 0;
+  const skipped = Number.isInteger(result?.skipped) ? result.skipped : 0;
 
   return {
     queuedRecipients,
     skipped,
     failedRecipients: 0,
-    jobs: Array.isArray(result.jobs) ? result.jobs : [],
+    jobs,
   };
 };
 
-const queueTemplateToWorkspace = async (templateIdEnv, variables) => {
+const queueTemplateToRecipients = async (templateIdEnv, variables) => {
   const config = getTemplateMessageConfiguration(templateIdEnv);
-  const delivery = await queueWorkspaceTemplateMessage(variables, config);
+  const contacts = await loadNotificationRecipients();
+
+  if (contacts.length === 0) {
+    return {
+      queuedRecipients: 0,
+      skipped: 0,
+      failedRecipients: 0,
+      jobs: [],
+      queued: false,
+      status: "skipped",
+      deliveryConfirmed: false,
+    };
+  }
+
+  if (contacts.length > MAX_BULK_RECIPIENTS) {
+    throw new Error(`Bulk sends allow up to ${MAX_BULK_RECIPIENTS} recipients`);
+  }
+
+  const recipients = contacts.map((contact) => ({
+    toUserId: contact.toUserId,
+    language: contact.language,
+    variables,
+  }));
+
+  const delivery = await queueTemplateMessageBatch(config, recipients);
   return {
     ...delivery,
     queued: delivery.queuedRecipients > 0,
     status: delivery.queuedRecipients > 0 ? "queued" : "skipped",
     deliveryConfirmed: false,
+  };
+};
+
+export const sendTemplateToUser = async (user, templateIdEnv, variables) => {
+  const mobile = user?.mobile != null ? String(user.mobile).trim() : "";
+
+  if (!mobile) {
+    return {
+      queuedRecipients: 0,
+      skipped: 0,
+      failedRecipients: 0,
+      jobs: [],
+      queued: false,
+      status: "skipped",
+      deliveryConfirmed: false,
+      skippedRecipient: true,
+    };
+  }
+
+  const config = getTemplateMessageConfiguration(templateIdEnv);
+  const delivery = await queueTemplateMessageBatch(config, [
+    {
+      toUserId: mobile,
+      language: user.language || "en",
+      variables,
+    },
+  ]);
+
+  return {
+    ...delivery,
+    queued: delivery.queuedRecipients > 0,
+    status: delivery.queuedRecipients > 0 ? "queued" : "skipped",
+    deliveryConfirmed: false,
+    skippedRecipient: false,
   };
 };
 
@@ -328,7 +255,7 @@ export const sendRateUpdateSms = async (rate) => {
     updated: formatSmsValue(rate.endTime),
   };
 
-  const delivery = await queueTemplateToWorkspace(
+  const delivery = await queueTemplateToRecipients(
     "HANSARIA_TEMPLATE_ID",
     variables,
   );
@@ -381,7 +308,7 @@ export const queueNoBuyingNotification = async (company) => {
     updated,
   };
 
-  const delivery = await queueTemplateToWorkspace(
+  const delivery = await queueTemplateToRecipients(
     "HANSARIA_TEMPLATE_ID",
     variables,
   );
@@ -405,7 +332,7 @@ export const sendSaudaUpdateSms = ({
     saudaDetails: formatSmsValue(saudaDetails),
   };
 
-  return queueTemplateToWorkspace(
+  return queueTemplateToRecipients(
     "HANSARIA_SAUDA_TEMPLATE_ID",
     variables,
   );

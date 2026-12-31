@@ -106,16 +106,14 @@ NEXT_PUBLIC_API_KEY=
 NEXT_PUBLIC_SITE_URL=
 NEXT_PUBLIC_ADMIN_MOBILES=98XXXXXXXX,99XXXXXXXX   # comma-separated admin mobiles
 
-# Rate/Sauda/No Buying messaging (HansariaConnect)
-HFCONNECT_API_KEY=
+# Rate/Sauda/No Buying/OTP messaging (HansariaConnect bulk endpoint)
+HFCONNECT_API_KEY=            # preferred; HANSARIA_API_KEY works as fallback
 HANSARIA_BULK_ENDPOINT=https://hfconnect.in/api/v1/messages/bulk
+HANSARIA_ADMIN_ID=
+HANSARIA_FROM_PHONE_NUMBER=
 HANSARIA_TEMPLATE_ID=
 HANSARIA_SAUDA_TEMPLATE_ID=
-
-# Forgot-password OTP messaging (legacy template endpoint)
-HANSARIA_API_BASE_URL=https://hfconnect.in
-HANSARIA_API_KEY=
-HANSARIA_OTP_TEMPLATE_ID=...
+HANSARIA_OTP_TEMPLATE_ID=
 ```
 Never expose server secrets in client code. Keep API keys out of git.
 

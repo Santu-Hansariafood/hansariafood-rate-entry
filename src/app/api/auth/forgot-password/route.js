@@ -66,19 +66,18 @@ export async function POST(req) {
       );
     } catch (messageError) {
       console.error("Failed to send OTP template message:", messageError);
-      inAppDelivery = { sent: 0, error: messageError.message };
+      inAppDelivery = { queued: false, error: messageError.message };
     }
 
     return NextResponse.json(
       {
-        message:
-          inAppDelivery.sent > 0
-            ? "OTP sent to your registered email and app."
-            : inAppDelivery.error
-              ? "OTP sent to email, but the app message could not be sent."
-              : inAppDelivery.skipped
-                ? "OTP sent to email; link your app account to receive OTP messages there."
-                : "OTP sent to your registered email.",
+        message: inAppDelivery.queued
+          ? "OTP sent to your registered email and app."
+          : inAppDelivery.error
+            ? "OTP sent to email, but the app message could not be sent."
+            : inAppDelivery.skippedRecipient
+              ? "OTP sent to email; no mobile number is linked to receive the app message."
+              : "OTP sent to your registered email.",
         email: user.email,
         inAppDelivery,
       },
