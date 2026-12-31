@@ -60,7 +60,10 @@ list built from the app's registered users (each recipient is identified by its
 request also sends `adminId` (from `HANSARIA_ADMIN_ID`) and `fromPhoneNumber`
 (from `HANSARIA_FROM_PHONE_NUMBER`) to select the sender account. Bulk sends
 allow up to 1,000 recipients. The API response's `jobId`, `statusUrl`, and
-`queued` count are returned to the app.
+`queued` count are returned to the app. HFConnect rejects the whole batch when
+any recipient is not a deliverable/registered number, so if the batch fails the
+app retries each recipient individually: reachable numbers still receive the
+message and unreachable ones are reported as skipped.
 Rate variables are `commodity`, `company`, `location`, `rate`, `quantity`, and
 `updated`. Sauda variables are `company`, `date`, `time`, and `saudaDetails`.
 No Buying uses the Rate template and sends `no buying` values with zero rate and

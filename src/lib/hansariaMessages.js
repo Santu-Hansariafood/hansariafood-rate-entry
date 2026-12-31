@@ -95,11 +95,13 @@ const queueTemplateMessageBatch = async (config, recipients) => {
     const message =
       result?.error ||
       `Bulk message request failed with HTTP ${response.status}`;
+    const error = new Error(message);
+    error.status = response.status;
     if (response.status === 429) {
       const retryAfter = response.headers.get("Retry-After") || "1";
-      throw new Error(`${message}; retry after ${retryAfter} seconds`);
+      error.message = `${message}; retry after ${retryAfter} seconds`;
     }
-    throw new Error(message);
+    throw error;
   }
 
   const jobs = [];
@@ -129,6 +131,43 @@ const queueTemplateMessageBatch = async (config, recipients) => {
   };
 };
 
+// HFConnect rejects the whole batch when any single recipient is not a
+// deliverable/registered number. When that happens, retry each recipient on
+// its own so reachable numbers still receive the message and only the
+// unreachable ones are reported as skipped.
+const queueTemplateMessageBatchWithFallback = async (config, recipients) => {
+  if (recipients.length <= 1) {
+    return queueTemplateMessageBatch(config, recipients);
+  }
+
+  try {
+    return await queueTemplateMessageBatch(config, recipients);
+  } catch (error) {
+    if (error.status === 429) throw error;
+    console.warn(
+      `Bulk message batch failed (${error.message}); retrying ${recipients.length} recipient(s) individually`,
+    );
+  }
+
+  const jobs = [];
+  let queuedRecipients = 0;
+  let skipped = 0;
+
+  for (const recipient of recipients) {
+    try {
+      const delivery = await queueTemplateMessageBatch(config, [recipient]);
+      queuedRecipients += delivery.queuedRecipients;
+      skipped += delivery.skipped;
+      jobs.push(...delivery.jobs);
+    } catch (error) {
+      // This recipient is unreachable; count it as skipped and keep going.
+      skipped += 1;
+    }
+  }
+
+  return { queuedRecipients, skipped, failedRecipients: 0, jobs };
+};
+
 const queueTemplateToRecipients = async (templateIdEnv, variables) => {
   const config = getTemplateMessageConfiguration(templateIdEnv);
   const contacts = await loadNotificationRecipients();
@@ -155,11 +194,19 @@ const queueTemplateToRecipients = async (templateIdEnv, variables) => {
     variables,
   }));
 
-  const delivery = await queueTemplateMessageBatch(config, recipients);
+  const delivery = await queueTemplateMessageBatchWithFallback(
+    config,
+    recipients,
+  );
   return {
     ...delivery,
     queued: delivery.queuedRecipients > 0,
-    status: delivery.queuedRecipients > 0 ? "queued" : "skipped",
+    status:
+      delivery.queuedRecipients > 0
+        ? delivery.skipped > 0
+          ? "partially_queued"
+          : "queued"
+        : "skipped",
     deliveryConfirmed: false,
   };
 };
