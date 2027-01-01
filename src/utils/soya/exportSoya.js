@@ -22,7 +22,7 @@ function parseRates(value) {
     .map((part) => {
       const match = part
         .trim()
-        .match(/(\d+)\s*(?:\(([+-]?\d+)\))?\s*(?:@\s*(.+))?/);
+        .match(/(\d+(?:\.\d+)?)\s*(?:\(([+-]?\d+(?:\.\d+)?)\))?\s*(?:@\s*(.+))?/);
       if (!match) return null;
 
       return {
@@ -38,15 +38,18 @@ function getRequiredCellHeight(rates) {
   return Math.max(26, rates.length * 18 + 8);
 }
 
-export async function exportToExcel(rows) {
+export async function exportToExcel(rows, columns) {
   const XLSX = await import("xlsx");
-  const excelRows = rows.map((row) => {
-    const newRow = {};
-    Object.keys(row).forEach((key) => {
-      newRow[key] = extractText(row[key]);
-    });
-    return newRow;
-  });
+  const excelRows = rows.map((row) =>
+    Object.fromEntries(
+      columns.map((column) => [
+        column.header,
+        row[`${column.accessor}__text`] !== undefined
+          ? String(row[`${column.accessor}__text`])
+          : extractText(row[column.accessor]),
+      ]),
+    ),
+  );
 
   const worksheet = XLSX.utils.json_to_sheet(excelRows);
   const workbook = XLSX.utils.book_new();
@@ -155,13 +158,19 @@ export async function exportToPDF(rows, columns, selectedDate) {
       fontSize: 8,
       cellPadding: 6,
       valign: "top",
+      lineColor: [71, 85, 105],
+      lineWidth: 0.6,
     },
 
     headStyles: {
-      fillColor: [22, 163, 74],
+      fillColor: [21, 101, 52],
       textColor: 255,
       fontStyle: "bold",
       halign: "center",
+    },
+
+    alternateRowStyles: {
+      fillColor: [226, 232, 240],
     },
 
     columnStyles: {
@@ -206,8 +215,8 @@ export async function exportToPDF(rows, columns, selectedDate) {
         }
 
         if (i !== cell.rates.length - 1) {
-          doc.setDrawColor(220);
-          doc.setLineWidth(0.5);
+          doc.setDrawColor(100, 116, 139);
+          doc.setLineWidth(0.7);
           doc.line(
             data.cell.x + 4,
             y + 7,
@@ -225,7 +234,7 @@ export async function exportToPDF(rows, columns, selectedDate) {
 
   if (finalY + 120 > pageHeight) {
     doc.addPage();
-    drawHeaderFooter(doc, pageWidth, pageHeight, dateToShow);
+    drawHeaderFooter(doc, pageWidth, pageHeight, dateToShow, timeToShow);
     finalY = 140;
   }
 

@@ -24,6 +24,7 @@ const todayISO = new Date().toISOString().split("T")[0];
 export default function MDOC() {
   const [search, setSearch] = useState("");
   const [date, setDate] = useState(todayISO);
+  const [reportCommodity, setReportCommodity] = useState("all");
 
   const { rows, loading, commodities } = useMDOCRates(date, search);
 
@@ -36,22 +37,40 @@ export default function MDOC() {
     [rows]
   );
 
-  const columns = useMemo(
+  const baseColumns = useMemo(
     () => [
       { header: "S.No", accessor: "sl" },
       { header: "Company", accessor: "company" },
       { header: "Location", accessor: "location" },
-      ...commodities.map((c) => ({
-        header: c,
-        accessor: c,
-      })),
     ],
-    [commodities]
+    [],
   );
+
+  const selectedCommodities =
+    reportCommodity === "maize-ddgs-doc"
+      ? commodities.filter((commodity) => commodity === "Maize Ddgs Doc")
+      : commodities;
+  const columns = [
+    ...baseColumns,
+    ...selectedCommodities.map((commodity) => ({
+      header: commodity,
+      accessor: commodity,
+    })),
+  ];
+  const reportRows =
+    reportCommodity === "maize-ddgs-doc"
+      ? tableData.filter((row) => row["Maize Ddgs Doc"] !== "-")
+      : tableData;
+  const reportName =
+    reportCommodity === "maize-ddgs-doc"
+      ? "Maize DDGS DOC"
+      : "M DOC & Maize Ddgs Doc";
+  const reportKey =
+    reportCommodity === "maize-ddgs-doc" ? "maize_ddgs_doc" : "mdoc";
 
   const handleExportParquet = () => {
     try {
-      exportRowsToParquet(tableData, `mdoc_rates_${date}`, columns);
+      exportRowsToParquet(reportRows, `${reportKey}_rates_${date}`, columns);
     } catch (error) {
       console.error("Failed to export MDOC rates to Parquet:", error);
       toast.error("Failed to download the Parquet file");
@@ -62,11 +81,17 @@ export default function MDOC() {
     <Suspense fallback={<Loading />}>
       <div className="p-4 md:p-6 space-y-5 bg-gray-50 dark:bg-gray-900 min-h-screen transition-colors">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <Title text="M DOC & Maize Ddgs Doc Rate" />
+          <Title
+            text={
+              reportCommodity === "maize-ddgs-doc"
+                ? "Maize DDGS DOC Rate Report"
+                : "M DOC & Maize Ddgs Doc Rate"
+            }
+          />
 
           <div className="flex gap-2 justify-end">
             <button
-              onClick={() => exportToExcel(tableData, columns)}
+              onClick={() => exportToExcel(reportRows, columns, reportName)}
               className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium"
             >
               Export Excel
@@ -79,12 +104,39 @@ export default function MDOC() {
             </button>
 
             <button
-              onClick={() => exportToPDF(tableData, columns, date)}
+              onClick={() => exportToPDF(reportRows, columns, date, reportName)}
               className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium"
             >
               Export PDF
             </button>
           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-pressed={reportCommodity === "all"}
+            onClick={() => setReportCommodity("all")}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+              reportCommodity === "all"
+                ? "bg-green-700 text-white"
+                : "bg-slate-200 text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            }`}
+          >
+            All M DOC Rates
+          </button>
+          <button
+            type="button"
+            aria-pressed={reportCommodity === "maize-ddgs-doc"}
+            onClick={() => setReportCommodity("maize-ddgs-doc")}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+              reportCommodity === "maize-ddgs-doc"
+                ? "bg-green-700 text-white"
+                : "bg-slate-200 text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            }`}
+          >
+            Maize DDGS DOC Report
+          </button>
         </div>
 
         <div className="flex flex-col md:flex-row gap-4 bg-white dark:bg-gray-900 p-4 rounded-lg shadow-sm transition-colors">
@@ -98,7 +150,15 @@ export default function MDOC() {
         </div>
 
         <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm overflow-hidden transition-colors">
-          {loading ? <Loading /> : <Table data={tableData} columns={columns} />}
+          {loading ? (
+            <Loading />
+          ) : (
+            <Table
+              data={reportRows}
+              columns={columns}
+              variant="rate-report"
+            />
+          )}
         </div>
       </div>
     </Suspense>

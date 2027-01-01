@@ -98,7 +98,11 @@ export default function DDGS() {
         </div>
 
         <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm overflow-hidden transition-colors">
-          {loading ? <Loading /> : <Table data={tableData} columns={columns} />}
+          {loading ? (
+            <Loading />
+          ) : (
+            <Table data={tableData} columns={columns} variant="rate-report" />
+          )}
         </div>
       </div>
     </Suspense>
