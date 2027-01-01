@@ -32,7 +32,11 @@ export default function DDGSRate() {
   const [showRateList, setShowRateList] = useState(true);
 
   const [search, setSearch] = useState("");
-  const { companies, loading } = useRateCompanySearch(
+  const {
+    companies,
+    loading,
+    refetch: refetchCompanies,
+  } = useRateCompanySearch(
     "ddgs",
     search,
     showRateList,
@@ -132,7 +136,9 @@ export default function DDGSRate() {
           </div>
         )}
 
-        {!showRateList && <ManageDDGSVisibility onUpdated={fetchCompanies} />}
+        {!showRateList && (
+          <ManageDDGSVisibility onUpdated={refetchCompanies} />
+        )}
 
         <DDGSCompanyPopup
           isOpen={popupOpen}

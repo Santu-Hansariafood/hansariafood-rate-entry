@@ -16,8 +16,21 @@ export async function GET(req) {
   try {
     const { searchParams } = new URL(req.url);
     const search = searchParams.get("search");
+    const requestedCommodity = searchParams.get("commodity");
 
-    const targetCommodities = ["M DOC", "Maize Ddgs Doc"];
+    const availableCommodities = ["M DOC", "Maize Ddgs Doc"];
+    if (
+      requestedCommodity &&
+      !availableCommodities.includes(requestedCommodity)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid MDOC commodity" },
+        { status: 400 },
+      );
+    }
+    const targetCommodities = requestedCommodity
+      ? [requestedCommodity]
+      : availableCommodities;
 
     const query = {
       type: "seller",

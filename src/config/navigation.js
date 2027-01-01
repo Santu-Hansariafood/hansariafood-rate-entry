@@ -18,6 +18,7 @@ export const RATE_DROPDOWN = [
   { label: "Soya Rate", path: "/soyarate", allowed: [] },
   { label: "M DOC", path: "/mdocrate", allowed: [] },
   { label: "DDGS Rate", path: "/ddgsrate", allowed: [] },
+  { label: "Maize DDGS DOC", path: "/maizeddgsdoc", allowed: [] },
   { label: "Freight", path: "/freight", allowed: [] },
 ];
 

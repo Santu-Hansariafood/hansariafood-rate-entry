@@ -85,6 +85,7 @@ export default function MobileNav({
     { label: "Soya Rate", path: "/soyarate" },
     { label: "M DOC", path: "/mdocrate" },
     { label: "DDGS Rate", path: "/ddgsrate" },
+    { label: "Maize DDGS DOC", path: "/maizeddgsdoc" },
     { label: "Freight", path: "/freight" },
   ];
 

@@ -23,8 +23,10 @@ const MDOCNotificationsPanel = dynamic(() =>
   import("./MDOCNotificationsPanel/MDOCNotificationsPanel")
 );
 
-export default function MDOCRate() {
-  const { notifications, refreshNotifications } = useRateNotifications("MDOC");
+export default function MDOCRate({ commodity }) {
+  const { notifications, refreshNotifications } = useRateNotifications(
+    commodity ? "MAIZE_DDGS_DOC" : "MDOC",
+  );
 
   const [popupOpen, setPopupOpen] = useState(false);
   const [selectedCompany, setSelectedCompany] = useState(null);
@@ -32,10 +34,15 @@ export default function MDOCRate() {
   const [showRateList, setShowRateList] = useState(true);
 
   const [search, setSearch] = useState("");
-  const { companies, loading } = useRateCompanySearch(
+  const {
+    companies,
+    loading,
+    refetch: refetchCompanies,
+  } = useRateCompanySearch(
     "mdoc",
     search,
     showRateList,
+    commodity,
   );
 
   const handleRateUpdate = () => {
@@ -44,7 +51,9 @@ export default function MDOCRate() {
 
   const openPopup = async (id) => {
     try {
-      const res = await axiosInstance.get(`/mdoccompany/${id}`);
+      const res = await axiosInstance.get(`/mdoccompany/${id}`, {
+        params: { commodity },
+      });
       setSelectedCompany(res.data);
       setPopupOpen(true);
     } catch (err) {
@@ -55,7 +64,13 @@ export default function MDOCRate() {
   return (
     <Suspense fallback={<Loading />}>
       <div className="p-4 md:p-8 max-w-7xl mx-auto">
-        <Title text="M DOC & Maize Ddgs Doc Company List" />
+        <Title
+          text={
+            commodity
+              ? "Maize DDGS DOC Company List"
+              : "M DOC & Maize Ddgs Doc Company List"
+          }
+        />
 
         <div className="mb-6 flex gap-3 flex-wrap">
           <button
@@ -132,7 +147,9 @@ export default function MDOCRate() {
           </div>
         )}
 
-        {!showRateList && <ManageMDOCVisibility onUpdated={fetchCompanies} />}
+        {!showRateList && (
+          <ManageMDOCVisibility onUpdated={refetchCompanies} />
+        )}
 
         <MDOCCompanyPopup
           isOpen={popupOpen}

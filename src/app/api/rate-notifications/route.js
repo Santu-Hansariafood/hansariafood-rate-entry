@@ -44,6 +44,8 @@ export async function GET(req) {
           $regex: "(M\\s?DOC|Maize Ddgs Doc)",
           $options: "i",
         };
+      } else if (commodityType === "MAIZE_DDGS_DOC") {
+        query.commodity = { $regex: "^Maize\\s+Ddgs\\s+Doc$", $options: "i" };
       } else if (commodityType === "Soya") {
         query.commodity = { $regex: "(SBM|Soya)", $options: "i" };
       } else if (commodityType === "DDGS") {

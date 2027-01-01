@@ -19,7 +19,21 @@ export async function GET(req, { params }) {
       );
     }
 
-    const targetCommodities = ["M DOC", "Maize Ddgs Doc"];
+    const { searchParams } = new URL(req.url);
+    const requestedCommodity = searchParams.get("commodity");
+    const availableCommodities = ["M DOC", "Maize Ddgs Doc"];
+    if (
+      requestedCommodity &&
+      !availableCommodities.includes(requestedCommodity)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid MDOC commodity" },
+        { status: 400 },
+      );
+    }
+    const targetCommodities = requestedCommodity
+      ? [requestedCommodity]
+      : availableCommodities;
 
     const company = await ManageCompany.findOne({
       _id: awaitedParams.id,

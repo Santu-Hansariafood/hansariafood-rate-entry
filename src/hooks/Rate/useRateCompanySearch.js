@@ -11,11 +11,16 @@ const ENDPOINTS = {
   ddgs: "/ddgscompany",
 };
 
-export default function useRateCompanySearch(type, search = "", enabled = true) {
+export default function useRateCompanySearch(
+  type,
+  search = "",
+  enabled = true,
+  commodity,
+) {
   const debouncedSearch = useDebouncedValue(search.trim());
   const endpoint = ENDPOINTS[type];
   const query = useQuery({
-    queryKey: ["rate-company-cards", type, debouncedSearch],
+    queryKey: ["rate-company-cards", type, debouncedSearch, commodity],
     enabled: Boolean(enabled && endpoint),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
@@ -23,7 +28,10 @@ export default function useRateCompanySearch(type, search = "", enabled = true) 
     queryFn: async ({ signal }) => {
       const response = await axiosInstance.get(endpoint, {
         signal,
-        params: { search: debouncedSearch || undefined },
+        params: {
+          search: debouncedSearch || undefined,
+          commodity,
+        },
       });
       return response.data?.companies || [];
     },
@@ -39,5 +47,6 @@ export default function useRateCompanySearch(type, search = "", enabled = true) 
     companies: query.data || [],
     loading: query.isPending,
     isFetching: query.isFetching,
+    refetch: query.refetch,
   };
 }
