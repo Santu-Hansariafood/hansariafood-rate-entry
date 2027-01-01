@@ -1,3 +1,5 @@
+import { sortRateReportRows } from "@/utils/sortRateReportRows";
+
 function extractText(value) {
   if (value === null || value === undefined) return "-";
 
@@ -40,7 +42,7 @@ function getRequiredCellHeight(rates) {
 
 export async function exportToExcel(rows, columns) {
   const XLSX = await import("xlsx");
-  const excelRows = rows.map((row) =>
+  const excelRows = sortRateReportRows(rows).map((row) =>
     Object.fromEntries(
       columns.map((column) => [
         column.header,
@@ -124,7 +126,7 @@ export async function exportToPDF(rows, columns, selectedDate) {
 
     head: [columns.map((c) => c.header)],
 
-    body: rows.map((row) =>
+    body: sortRateReportRows(rows).map((row) =>
       columns.map((c) => {
         if (isRateColumn(c.accessor)) {
           const text = row[`${c.accessor}__text`]

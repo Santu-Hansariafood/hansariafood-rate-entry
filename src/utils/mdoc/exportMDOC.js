@@ -1,3 +1,5 @@
+import { sortRateReportRows } from "@/utils/sortRateReportRows";
+
 function extractText(value) {
   if (value === null || value === undefined) return "-";
 
@@ -44,7 +46,7 @@ export async function exportToExcel(
   reportName = "M DOC & Maize Ddgs Doc",
 ) {
   const XLSX = await import("xlsx");
-  const excelRows = rows.map((row) =>
+  const excelRows = sortRateReportRows(rows).map((row) =>
     Object.fromEntries(
       columns.map((column) => [
         column.header,
@@ -142,7 +144,7 @@ export async function exportToPDF(
 
     head: [columns.map((c) => c.header)],
 
-    body: rows.map((row) =>
+    body: sortRateReportRows(rows).map((row) =>
       columns.map((c) => {
         if (isRateColumn(c.accessor)) {
           const text = row[`${c.accessor}__text`]
@@ -311,5 +313,9 @@ export async function exportToPDF(
           .replace(/[^a-z0-9]+/gi, "_")
           .replace(/^_|_$/g, "");
   doc.save(`${filenamePrefix}_${dateToShow}_${timeToShow}.pdf`);
+}
+
+export async function exportMaizeDdgsDoc(rows, columns, selectedDate) {
+  return exportToPDF(rows, columns, selectedDate, "Maize DDGS DOC");
 }
 

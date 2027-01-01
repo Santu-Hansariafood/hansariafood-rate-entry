@@ -10,6 +10,7 @@ import { useSocket } from "@/context/SocketContext";
 import axiosInstance from "@/lib/axiosInstance/axiosInstance";
 import useDebouncedValue from "@/hooks/useDebouncedValue/useDebouncedValue";
 import { toast } from "@/utils/toast/toast";
+import { sortRateReportRows } from "@/utils/sortRateReportRows";
 
 const Diff = ({ value }) => {
   if (value === 0 || value === null || value === undefined) return null;
@@ -108,15 +109,17 @@ const toTableRows = (rates, commodities) => {
     row[`${rate.commodity}__text`] = buildRateText(value);
   });
 
-  return [...rowsByLocation.values()].map((row) => {
-    commodities.forEach((commodity) => {
-      if (row[commodity] === undefined) {
-        row[commodity] = "-";
-        row[`${commodity}__text`] = "-";
-      }
-    });
-    return row;
-  });
+  return sortRateReportRows(
+    [...rowsByLocation.values()].map((row) => {
+      commodities.forEach((commodity) => {
+        if (row[commodity] === undefined) {
+          row[commodity] = "-";
+          row[`${commodity}__text`] = "-";
+        }
+      });
+      return row;
+    }),
+  );
 };
 
 export default function useRateHistoryTable({

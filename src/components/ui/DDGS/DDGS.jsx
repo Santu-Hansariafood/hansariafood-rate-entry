@@ -6,6 +6,7 @@ import Loading from "@/components/common/Loading/Loading";
 import useDDGSRates from "@/hooks/DDGS/useDDGSRates";
 import { exportToExcel, exportToPDF } from "@/utils/ddgs/exportDDGS";
 import { exportRowsToParquet } from "@/utils/exportToParquet";
+import { sortRateReportRows } from "@/utils/sortRateReportRows";
 import { toast } from "@/utils/toast/toast";
 
 const Table = dynamic(() => import("@/components/common/Tables/Tables"), {
@@ -29,9 +30,9 @@ export default function DDGS() {
 
   const tableData = useMemo(
     () =>
-      rows.map((row, index) => ({
-        sl: index + 1,
+      sortRateReportRows(rows).map((row, index) => ({
         ...row,
+        sl: index + 1,
       })),
     [rows]
   );

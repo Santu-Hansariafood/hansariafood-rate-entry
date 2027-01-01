@@ -4,8 +4,13 @@ import React, { Suspense, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Loading from "@/components/common/Loading/Loading";
 import useMDOCRates from "@/hooks/MDOC/useMDOCRates";
-import { exportToExcel, exportToPDF } from "@/utils/mdoc/exportMDOC";
+import {
+  exportMaizeDdgsDoc,
+  exportToExcel,
+  exportToPDF,
+} from "@/utils/mdoc/exportMDOC";
 import { exportRowsToParquet } from "@/utils/exportToParquet";
+import { sortRateReportRows } from "@/utils/sortRateReportRows";
 import { toast } from "@/utils/toast/toast";
 
 const Table = dynamic(() => import("@/components/common/Tables/Tables"), {
@@ -30,9 +35,9 @@ export default function MDOC() {
 
   const tableData = useMemo(
     () =>
-      rows.map((row, index) => ({
-        sl: index + 1,
+      sortRateReportRows(rows).map((row, index) => ({
         ...row,
+        sl: index + 1,
       })),
     [rows]
   );
@@ -57,10 +62,18 @@ export default function MDOC() {
       accessor: commodity,
     })),
   ];
-  const reportRows =
+  const reportRows = sortRateReportRows(
     reportCommodity === "maize-ddgs-doc"
       ? tableData.filter((row) => row["Maize Ddgs Doc"] !== "-")
-      : tableData;
+      : tableData,
+  );
+  const maizeDdgsDocRows = sortRateReportRows(
+    tableData.filter((row) => row["Maize Ddgs Doc"] !== "-"),
+  );
+  const maizeDdgsDocColumns = [
+    ...baseColumns,
+    { header: "Maize DDGS DOC", accessor: "Maize Ddgs Doc" },
+  ];
   const reportName =
     reportCommodity === "maize-ddgs-doc"
       ? "Maize DDGS DOC"
@@ -77,6 +90,19 @@ export default function MDOC() {
     }
   };
 
+  const handleExportMaizeDdgsDocParquet = () => {
+    try {
+      exportRowsToParquet(
+        maizeDdgsDocRows,
+        `maize_ddgs_doc_rates_${date}`,
+        maizeDdgsDocColumns,
+      );
+    } catch (error) {
+      console.error("Failed to export Maize DDGS DOC rates to Parquet:", error);
+      toast.error("Failed to download the Parquet file");
+    }
+  };
+
   return (
     <Suspense fallback={<Loading />}>
       <div className="p-4 md:p-6 space-y-5 bg-gray-50 dark:bg-gray-900 min-h-screen transition-colors">
@@ -89,7 +115,7 @@ export default function MDOC() {
             }
           />
 
-          <div className="flex gap-2 justify-end">
+          <div className="flex flex-wrap gap-2 justify-end">
             <button
               onClick={() => exportToExcel(reportRows, columns, reportName)}
               className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium"
@@ -109,6 +135,48 @@ export default function MDOC() {
             >
               Export PDF
             </button>
+            {reportCommodity === "all" && (
+              <details className="relative">
+                <summary className="cursor-pointer list-none rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700">
+                  Maize DDGS DOC Export
+                </summary>
+                <div className="absolute right-0 z-20 mt-2 flex min-w-max flex-col gap-2 rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exportToExcel(
+                        maizeDdgsDocRows,
+                        maizeDdgsDocColumns,
+                        "Maize DDGS DOC",
+                      )
+                    }
+                    className="rounded px-3 py-2 text-left text-sm text-slate-900 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
+                  >
+                    Export Excel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exportMaizeDdgsDoc(
+                        maizeDdgsDocRows,
+                        maizeDdgsDocColumns,
+                        date,
+                      )
+                    }
+                    className="rounded px-3 py-2 text-left text-sm text-slate-900 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
+                  >
+                    Export PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportMaizeDdgsDocParquet}
+                    className="rounded px-3 py-2 text-left text-sm text-slate-900 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
+                  >
+                    Export Parquet
+                  </button>
+                </div>
+              </details>
+            )}
           </div>
         </div>
 
