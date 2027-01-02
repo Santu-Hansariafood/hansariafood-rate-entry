@@ -21,8 +21,8 @@ export default function RateViewLayout({
         {pagination}
         {children}
       </div>
-      <aside className="w-full shrink-0 lg:w-[300px]">
-        <NotificationList notifications={notifications} />
+      <aside className="flex w-full shrink-0 flex-col lg:w-[300px]">
+        <NotificationList notifications={notifications} fullHeight />
       </aside>
     </div>
   );

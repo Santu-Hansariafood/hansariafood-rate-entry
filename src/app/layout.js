@@ -9,7 +9,7 @@ import { UserProvider } from "@/context/UserContext";
 import { SocketProvider } from "@/context/SocketContext";
 import { Toaster } from "react-hot-toast";
 import ScrollToTop from "@/components/common/ScrollToTop/ScrollToTop";
-import SariaAI from "@/components/common/Footer/SariaAI/SariaAI";
+// import SariaAI from "@/components/common/Footer/SariaAI/SariaAI";
 import AuthWrapper from "@/components/AuthWrapper/AuthWrapper";
 import BottomNav from "@/components/common/BottomNav/BottomNav";
 import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -315,7 +315,7 @@ export default function RootLayout({ children }) {
                 <Footer className="mt-auto" />
                 <BottomNav />
                 {/* <TaskChat /> */}
-                <SariaAI />
+                {/* <SariaAI /> */}
                 {/* <ScrollToTop /> */}
               </SocketProvider>
             </UserProvider>

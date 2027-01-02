@@ -6,7 +6,10 @@ import useNotificationFilter from "@/hooks/Notifications/useNotificationFilter";
 import useCopyNotification from "@/hooks/Notifications/useCopyNotification";
 import { toTitleCase } from "@/utils/formatName/formatName";
 
-export default function NotificationList({ notifications = [] }) {
+export default function NotificationList({
+  notifications = [],
+  fullHeight = false,
+}) {
   const [searchInput, setSearchInput] = useState("");
 
   const parseUpdateTime = (timeStr) => {
@@ -61,8 +64,11 @@ export default function NotificationList({ notifications = [] }) {
   return (
     <Suspense fallback={<Loading />}>
       <div
-        className="relative bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl rounded-2xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-700 max-h-[500px] overflow-y-auto 
-        no-scrollbar transition-all duration-500 hover:scale-[1.01]"
+        className={`relative bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 no-scrollbar transition-all duration-500 hover:scale-[1.01] ${
+          fullHeight
+            ? "max-h-[500px] overflow-y-auto lg:flex lg:h-full lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden"
+            : "max-h-[500px] overflow-y-auto"
+        }`}
         style={{
           backgroundImage:
             "linear-gradient(135deg, rgba(255,255,255,0.05) 25%, transparent 25%), " +
@@ -99,124 +105,130 @@ export default function NotificationList({ notifications = [] }) {
           </div>
         </div>
 
-        {filteredNotifications.length === 0 ? (
-          <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-            No notifications
-          </div>
-        ) : (
-          <Suspense fallback={<Loading />}>
-            {filteredNotifications.map((n, index) => {
-              const isRead = n.read;
-              const Icon = isRead ? CheckCircle : Info;
+        <div
+          className={
+            fullHeight ? "lg:min-h-0 lg:flex-1 lg:overflow-y-auto" : ""
+          }
+        >
+          {filteredNotifications.length === 0 ? (
+            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+              No notifications
+            </div>
+          ) : (
+            <Suspense fallback={<Loading />}>
+              {filteredNotifications.map((n, index) => {
+                const isRead = n.read;
+                const Icon = isRead ? CheckCircle : Info;
 
-              const datePart = new Date(
-                n.lastUpdated ||
-                  n.newRateDate ||
-                  n.updatedAt ||
-                  n.date ||
-                  Date.now()
-              ).toLocaleDateString("en-IN");
+                const datePart = new Date(
+                  n.lastUpdated ||
+                    n.newRateDate ||
+                    n.updatedAt ||
+                    n.date ||
+                    Date.now()
+                ).toLocaleDateString("en-IN");
 
-              const time = `${datePart}, ${n.updateTime || "N/A"}`;
-              const isNoBuying = n.notificationType === "no-buying";
+                const time = `${datePart}, ${n.updateTime || "N/A"}`;
+                const isNoBuying = n.notificationType === "no-buying";
 
-              return (
-                <div
-                  key={
-                    n.id ||
-                    `${
-                      n.company || n.companyName || "Unknown Company"
-                    }-${n.location}-${n.lastUpdated || n.newRateDate || n.date || "no-date"}-${index}`
-                  }
-                  className={`group p-4 border-b border-gray-200 dark:border-gray-700 flex flex-col gap-1 ${
-                    isRead ? "items-end text-right" : "items-start text-left"
-                  } transition-all duration-300 hover:bg-gradient-to-r hover:from-gray-100/80 hover:to-gray-50/60 dark:hover:from-gray-800/50 dark:hover:to-gray-900/50`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Icon
-                      className={`w-5 h-5 transition-transform duration-300 group-hover:scale-125 ${
-                        isRead
-                          ? "text-green-500"
-                          : "text-blue-500 dark:text-blue-400"
-                      }`}
-                    />
-                    <div>
-                      <div className="text-xs text-gray-400 dark:text-gray-500 mb-1">
-                        Today, {time}
-                      </div>
-                      {n.groupNames?.length > 0 && (
-                        <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mb-1">
-                          Group:{" "}
-                          {n.groupNames
-                            .map((name) => toTitleCase(name))
-                            .join(", ")}
+                return (
+                  <div
+                    key={
+                      n.id ||
+                      `${
+                        n.company || n.companyName || "Unknown Company"
+                      }-${n.location}-${n.lastUpdated || n.newRateDate || n.date || "no-date"}-${index}`
+                    }
+                    className={`group p-4 border-b border-gray-200 dark:border-gray-700 flex flex-col gap-1 ${
+                      isRead ? "items-end text-right" : "items-start text-left"
+                    } transition-all duration-300 hover:bg-gradient-to-r hover:from-gray-100/80 hover:to-gray-50/60 dark:hover:from-gray-800/50 dark:hover:to-gray-900/50`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Icon
+                        className={`w-5 h-5 transition-transform duration-300 group-hover:scale-125 ${
+                          isRead
+                            ? "text-green-500"
+                            : "text-blue-500 dark:text-blue-400"
+                        }`}
+                      />
+                      <div>
+                        <div className="text-xs text-gray-400 dark:text-gray-500 mb-1">
+                          Today, {time}
                         </div>
-                      )}
-                      <div className="font-medium">
-                        <span className="text-green-600 dark:text-green-400">
-                          {toTitleCase(n.company || n.companyName || "Unknown Company")}
-                        </span>{" "}
-                        (
-                        <span className="text-yellow-600 dark:text-yellow-400">
-                          {toTitleCase(n.location)}
-                        </span>
-                        )
-                      </div>
-                      <div className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2 flex-wrap">
-                        {isNoBuying ? (
-                          <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                            No Buying
-                          </span>
-                        ) : (
-                          <>
-                            <span className="font-medium text-blue-600 dark:text-blue-400">
-                              {toTitleCase(n.commodity || n.type || "N/A")}
-                            </span>
-                            <span className="font-semibold text-red-500 dark:text-red-400">
-                              ₹{n.newRate || n.rate}
-                            </span>
-                            {n.quantity && (
-                              <span className="text-orange-500 dark:text-orange-400 font-medium">
-                                Qty: {n.quantity} Tons
-                              </span>
-                            )}
-                            {n.payment && (
-                              <span className="text-purple-500 dark:text-purple-400 font-medium">
-                                Payment: {toTitleCase(n.payment)}
-                              </span>
-                            )}
-                            {n.others && (
-                              <span
-                                className="text-indigo-500 dark:text-indigo-400 font-medium line-clamp-2"
-                                style={{
-                                  display: "-webkit-box",
-                                  WebkitLineClamp: 2,
-                                  WebkitBoxOrient: "vertical",
-                                  overflow: "hidden",
-                                  textOverflow: "ellipsis",
-                                  maxWidth: "280px",
-                                }}
-                              >
-                                Notes: {toTitleCase(n.others)}
-                              </span>
-                            )}
-                          </>
+                        {n.groupNames?.length > 0 && (
+                          <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mb-1">
+                            Group:{" "}
+                            {n.groupNames
+                              .map((name) => toTitleCase(name))
+                              .join(", ")}
+                          </div>
                         )}
-                        <button
-                          onClick={() => handleCopy(n)}
-                          className="hover:text-blue-600 dark:hover:text-blue-400 transition-transform duration-200 hover:scale-110"
-                          aria-label="Copy notification"
-                        >
-                          <Copy className="w-4 h-4" />
-                        </button>
+                        <div className="font-medium">
+                          <span className="text-green-600 dark:text-green-400">
+                            {toTitleCase(n.company || n.companyName || "Unknown Company")}
+                          </span>{" "}
+                          (
+                          <span className="text-yellow-600 dark:text-yellow-400">
+                            {toTitleCase(n.location)}
+                          </span>
+                          )
+                        </div>
+                        <div className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2 flex-wrap">
+                          {isNoBuying ? (
+                            <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                              No Buying
+                            </span>
+                          ) : (
+                            <>
+                              <span className="font-medium text-blue-600 dark:text-blue-400">
+                                {toTitleCase(n.commodity || n.type || "N/A")}
+                              </span>
+                              <span className="font-semibold text-red-500 dark:text-red-400">
+                                ₹{n.newRate || n.rate}
+                              </span>
+                              {n.quantity && (
+                                <span className="text-orange-500 dark:text-orange-400 font-medium">
+                                  Qty: {n.quantity} Tons
+                                </span>
+                              )}
+                              {n.payment && (
+                                <span className="text-purple-500 dark:text-purple-400 font-medium">
+                                  Payment: {toTitleCase(n.payment)}
+                                </span>
+                              )}
+                              {n.others && (
+                                <span
+                                  className="text-indigo-500 dark:text-indigo-400 font-medium line-clamp-2"
+                                  style={{
+                                    display: "-webkit-box",
+                                    WebkitLineClamp: 2,
+                                    WebkitBoxOrient: "vertical",
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                    maxWidth: "280px",
+                                  }}
+                                >
+                                  Notes: {toTitleCase(n.others)}
+                                </span>
+                              )}
+                            </>
+                          )}
+                          <button
+                            onClick={() => handleCopy(n)}
+                            className="hover:text-blue-600 dark:hover:text-blue-400 transition-transform duration-200 hover:scale-110"
+                            aria-label="Copy notification"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </Suspense>
-        )}
+                );
+              })}
+            </Suspense>
+          )}
+        </div>
       </div>
     </Suspense>
   );
